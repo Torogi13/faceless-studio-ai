@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -185,7 +186,7 @@ app.get("/api/automation", (_req, res) => {
 
 app.post("/api/generate-video", requireAuth, async (_req, res) => {
   res.status(501).json({
-    error: "Video generation integration is not configured yet."
+    error: "Magic Hour video generation is not connected yet."
   });
 });
 
