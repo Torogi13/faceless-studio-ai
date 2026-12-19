@@ -17,12 +17,14 @@ h2{font-size:18px;margin-top:0}
 p{color:#b7c3d9;line-height:1.5}
 button{background:#65e6bd;color:#07131b;border:0;padding:12px 16px;border-radius:9px;font-weight:bold;margin:8px 5px 0 0;cursor:pointer}
 button.secondary{background:#293957;color:white}
+button:disabled{opacity:.6;cursor:wait}
 input,select,textarea{width:100%;padding:12px;margin:8px 0;background:#0b1428;color:white;border:1px solid #40506e;border-radius:8px}
 textarea{min-height:120px}
 .result{background:#0b1428;padding:12px;border-radius:8px;white-space:pre-wrap;margin-top:12px;color:#d8e6ff;overflow-wrap:anywhere}
 .small{font-size:12px;color:#8fa1bf}
 a{color:#65e6bd}
 .status{color:#65e6bd;font-weight:bold}
+video{width:100%;max-height:500px;background:#000;border-radius:10px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -97,13 +99,11 @@ a{color:#65e6bd}
 <h2>📝 Script Creator</h2>
 <label>Video topic</label>
 <input id="scriptTopic" placeholder="Enter your video topic">
-
 <label>Video type</label>
 <select id="scriptType">
 <option>Short video</option>
 <option>Long video</option>
 </select>
-
 <button onclick="makeScript()">Create Script Draft</button>
 <div id="scriptResult" class="result">Your script draft will appear here.</div>
 <button onclick="copyScript()" class="secondary">Copy Script</button>
@@ -144,6 +144,10 @@ a{color:#65e6bd}
 
 <div id="videoPlan" class="result">Your video production plan will appear here.</div>
 <div id="videoStatus" class="result">Your generated video status will appear here.</div>
+
+<video id="generatedVideo" controls playsinline style="display:none">
+Your browser does not support video playback.
+</video>
 
 <button class="secondary" onclick="copyVideoPlan()">Copy Video Plan</button>
 </div>
@@ -197,7 +201,6 @@ localStorage.setItem("format",document.getElementById("format").value);
 localStorage.setItem("language",document.getElementById("language").value);
 localStorage.setItem("daily",document.getElementById("daily").value);
 localStorage.setItem("publishing",document.getElementById("publishing").value);
-
 document.getElementById("saved").textContent="Settings saved on this device.";
 document.getElementById("target").textContent=document.getElementById("daily").value+" videos";
 document.getElementById("publishingDisplay").textContent=document.getElementById("publishing").value;
@@ -230,16 +233,13 @@ document.getElementById("ideaResult").textContent=
 function makeScript(){
 let t=document.getElementById("scriptTopic").value.trim();
 if(!t){alert("Please enter a topic.");return;}
-
 let type=document.getElementById("scriptType").value;
 let s="TITLE: "+t+
 "\n\nHOOK:\nHave you ever wondered about "+t+"? Stay until the end because this is interesting!"+
 "\n\nMAIN CONTENT:\nToday, we're exploring "+t+". First, explain the most surprising fact. Next, share an example that viewers can understand. Finally, explain why this topic matters."+
 "\n\nENDING:\nWhat do you think? Share your thoughts in the comments and follow for more videos.";
-
 if(type==="Short video")s="SHORT VIDEO SCRIPT\n\n"+s;
 else s="LONG VIDEO SCRIPT OUTLINE\n\n"+s+"\n\nExpand each main point with research, examples, and supporting visuals before recording.";
-
 document.getElementById("scriptResult").textContent=s;
 }
 
@@ -262,9 +262,7 @@ function createVideoPlan(){
 let topic=document.getElementById("studioTopic").value.trim();
 let format=document.getElementById("studioFormat").value;
 let style=document.getElementById("studioStyle").value;
-
 if(!topic){alert("Please enter a video topic.");return;}
-
 let plan="VIDEO PRODUCTION PLAN\n\n"+
 "TOPIC: "+topic+"\n"+
 "FORMAT: "+format+"\n"+
@@ -275,7 +273,6 @@ let plan="VIDEO PRODUCTION PLAN\n\n"+
 "SCENE 3: Show an interesting example.\n"+
 "ENDING: Invite viewers to subscribe.\n\n"+
 "STATUS: Plan created. Generate a video separately using the button below.";
-
 document.getElementById("videoPlan").textContent=plan;
 }
 
@@ -293,13 +290,9 @@ let duration=Number(document.getElementById("studioDuration").value);
 let button=document.getElementById("generateButton");
 let output=document.getElementById("videoStatus");
 
-if(!topic){
-alert("Please enter a video topic first.");
-return;
-}
+if(!topic){alert("Please enter a video topic first.");return;}
 
 let prompt=topic+". Visual style: "+style+". Create an engaging video with clear visuals.";
-
 button.disabled=true;
 button.textContent="Starting video generation...";
 output.textContent="Connecting to Magic Hour. Please wait.";
@@ -309,30 +302,19 @@ let response=await fetch("/api/generate-video",{
 method:"POST",
 credentials:"same-origin",
 headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-prompt:prompt,
-format:format,
-duration:duration
-})
+body:JSON.stringify({prompt:prompt,format:format,duration:duration})
 });
-
 let data=await response.json();
-
-if(!response.ok){
-throw new Error(data.error||"Video generation failed.");
-}
-
-if(!data.projectId){
-throw new Error("The server did not return a video project ID.");
-}
+if(!response.ok)throw new Error(data.error||"Video generation failed.");
+if(!data.projectId)throw new Error("The server did not return a video project ID.");
 
 currentProjectId=data.projectId;
 localStorage.setItem("magicHourProjectId",currentProjectId);
-
 output.textContent="Video generation started successfully!\n\nProject ID: "+currentProjectId+
 "\nCredits charged: "+(data.creditsCharged??"Check your Magic Hour account")+
 "\n\nTap Check Video Status to see the progress.";
-
+document.getElementById("generatedVideo").style.display="none";
+document.getElementById("generatedVideo").removeAttribute("src");
 }catch(error){
 output.textContent="ERROR: "+error.message+
 "\n\nCheck that your YouTube account is connected and Magic Hour is configured.";
@@ -344,6 +326,7 @@ button.textContent="🎬 Generate Real AI Video";
 
 async function checkVideoStatus(){
 let output=document.getElementById("videoStatus");
+let player=document.getElementById("generatedVideo");
 
 if(!currentProjectId){
 output.textContent="No video project found. Generate a video first.";
@@ -351,23 +334,28 @@ return;
 }
 
 output.textContent="Checking video progress...";
-
 try{
 let response=await fetch("/api/video-status/"+encodeURIComponent(currentProjectId),{
 credentials:"same-origin"
 });
-
 let data=await response.json();
-
-if(!response.ok){
-throw new Error(data.error||"Could not check video status.");
-}
+if(!response.ok)throw new Error(data.error||"Could not check video status.");
 
 let result="PROJECT ID: "+(data.projectId||currentProjectId)+
 "\nSTATUS: "+(data.status||"Unknown");
 
 if(data.downloads&&data.downloads.length){
-result+="\n\nDOWNLOAD INFORMATION:\n"+JSON.stringify(data.downloads,null,2);
+let videoUrl=data.downloads[0].url;
+if(videoUrl){
+player.src=videoUrl;
+player.style.display="block";
+player.load();
+result+="\n\nYour video is ready! The video player is displayed below.";
+}else{
+result+="\n\nNo downloadable video URL was returned.";
+}
+}else{
+result+="\n\nYour video is still processing. Check again shortly.";
 }
 
 output.textContent=result;
@@ -380,7 +368,6 @@ output.textContent="ERROR: "+error.message;
 function addVideo(){
 let title=document.getElementById("videoTitle").value.trim();
 if(!title){alert("Enter a video title.");return;}
-
 let queue=JSON.parse(localStorage.getItem("videoQueue")||"[]");
 queue.push(title);
 localStorage.setItem("videoQueue",JSON.stringify(queue));
@@ -401,20 +388,16 @@ window.location.href="/auth/google";
 async function loadChannel(){
 let output=document.getElementById("channelResult");
 output.textContent="Loading channel details...";
-
 try{
 let response=await fetch("/api/channel",{credentials:"same-origin"});
 let data=await response.json();
-
 if(!response.ok)throw new Error(data.error||"YouTube connection failed.");
-
 output.textContent=
 "CHANNEL: "+(data.title||"Unknown")+
 "\nHANDLE: "+(data.customUrl||"")+
 "\nSUBSCRIBERS: "+(data.subscribers||"0")+
 "\nVIEWS: "+(data.views||"0")+
 "\nVIDEOS: "+(data.videoCount||"0");
-
 document.getElementById("youtubeStatus").textContent="Connected";
 }catch(error){
 output.textContent=error.message;
