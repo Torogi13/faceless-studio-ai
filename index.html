@@ -1,26 +1,100 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Faceless Studio AI</title><meta name="theme-color" content="#0a0e17">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faceless Studio AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;background:#151d33;border-bottom:1px solid #29344d}
+h1{font-size:23px;margin:0;color:#8b9cff}
+header p{color:#aab4ca;font-size:13px}
+main{padding:18px;max-width:850px;margin:auto}
+.card{background:#151d33;padding:18px;border-radius:14px;margin-bottom:15px;border:1px solid #29344d}
+h2{font-size:17px;margin-top:0}
+p{color:#b9c3d8;font-size:14px;line-height:1.5}
+button{background:#6679ff;color:white;border:0;border-radius:9px;padding:13px 17px;font-weight:bold;width:100%;margin-top:10px}
+input,select{width:100%;padding:13px;background:#0b1020;color:white;border:1px solid #394662;border-radius:8px;margin:8px 0}
+.status{color:#ffc66b;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#202b46;padding:14px;border-radius:10px}
+.stat strong{font-size:22px;display:block;color:#91a1ff}
+small{color:#aab4ca}
+</style>
 </head>
 <body>
-<div class="shell">
-  <header><div class="brand"><span class="mark">▶</span><div><b>FACELESS STUDIO AI</b><small>International YouTube growth desk</small></div></div><span class="pill">PRIVATE WORKSPACE</span></header>
-  <main>
-    <section class="hero"><div><p class="eyebrow">YOUR CHANNEL, ON A SMARTER WORKFLOW</p><h1>Create. Optimize.<br><em>Grow worldwide.</em></h1><p class="sub">Research promising niches, plan videos for international viewers, and manage your publishing workflow from one dashboard.</p><a class="primary" href="/auth/google">Connect YouTube securely <span>↗</span></a><p class="fine">Google sign-in only. Your Google password is never requested by this app.</p></div>
-    <div class="orb"><div class="orb-inner"><span>AI</span><small>CONTENT<br>ENGINE</small></div></div></section>
-    <section class="grid">
-      <article class="panel wide"><div class="panel-head"><div><p class="eyebrow">CHANNEL CONNECTION</p><h2 id="channel-title">Not connected yet</h2></div><span id="status" class="status">● Disconnected</span></div><p id="channel-info" class="muted">Connect your YouTube account to securely read your channel profile.</p><div class="stats"><div><small>SUBSCRIBERS</small><b id="subs">—</b></div><div><small>TOTAL VIEWS</small><b id="views">—</b></div><div><small>VIDEOS</small><b id="videos">—</b></div></div><button id="disconnect" class="secondary hidden">Disconnect this session</button></article>
-      <article class="panel"><p class="eyebrow">PUBLISHING PLAN</p><h2>2 videos / day</h2><p class="muted">Shorts + long-form formats</p><div class="tags"><span>Shorts</span><span>Long-form</span><span>English</span></div><p class="note">Publishing automation becomes active after a video-generation and review pipeline is configured.</p></article>
-      <article class="panel"><p class="eyebrow">TARGET AUDIENCE</p><h2>Worldwide reach</h2><p class="muted">Priority markets</p><div class="countries"><span>🇺🇸 United States</span><span>🇬🇧 United Kingdom</span><span>🇨🇦 Canada</span><span>🇦🇺 Australia</span></div></article>
-      <article class="panel wide"><p class="eyebrow">AI NICHE RADAR</p><h2>Find topics worth making</h2><p class="muted">The planned research module will compare audience interest, competition, topic freshness and your channel analytics. It will recommend a niche and video ideas rather than promise viral results.</p><div class="steps"><span>01 · Research</span><span>02 · Script</span><span>03 · Produce</span><span>04 · Review & publish</span></div></article>
-    </section>
-    <footer>Prototype dashboard · Secure OAuth connection scaffold · No video is uploaded automatically by this starter.</footer>
-  </main>
+<header>
+<h1>✦ Faceless Studio AI</h1>
+<p>Your YouTube content command center</p>
+</header>
+<main>
+<div class="card">
+<h2>Welcome to your studio</h2>
+<p>Manage your faceless YouTube channel from one simple dashboard.</p>
+<p><b>Channel:</b> @norage2op</p>
+<p class="status">YouTube connection: Not connected</p>
+<button onclick="alert('YouTube authorization still needs to be configured.')">Connect YouTube</button>
 </div>
-<script src="/app.js"></script>
-<script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>
-</body></html>
+
+<div class="card">
+<h2>Daily publishing goal</h2>
+<div class="grid">
+<div class="stat"><strong>2</strong><small>Videos per day</small></div>
+<div class="stat"><strong>English</strong><small>Video language</small></div>
+</div>
+<p>Format: Shorts and long-form videos</p>
+<p>Audience: USA, UK, Canada and Australia</p>
+</div>
+
+<div class="card">
+<h2>AI Niche Finder</h2>
+<p>Choose a topic to explore. Automatic niche research will need an AI service connection.</p>
+<select id="niche">
+<option>Let AI choose my niche</option>
+<option>Technology and AI</option>
+<option>Gaming</option>
+<option>Interesting facts</option>
+<option>Motivation</option>
+<option>Finance education</option>
+<option>History</option>
+</select>
+<button onclick="alert('Niche research is not connected yet. This feature needs an AI API.')">Find winning niches</button>
+</div>
+
+<div class="card">
+<h2>Video Studio</h2>
+<input id="topic" placeholder="Enter your video topic">
+<select id="format">
+<option>YouTube Shorts</option>
+<option>Long-form video</option>
+</select>
+<button onclick="makeIdea()">Create video idea</button>
+<p id="result">Your video idea will appear here.</p>
+</div>
+
+<div class="card">
+<h2>Publishing settings</h2>
+<p>Daily target: 2 videos</p>
+<p>Publishing mode: Automatic (not yet activated)</p>
+<p class="status">Video generation, editing and YouTube uploads still need to be connected.</p>
+</div>
+
+<div class="card">
+<h2>My Content Queue</h2>
+<p id="queue">No videos created yet.</p>
+</div>
+</main>
+<script>
+function makeIdea(){
+const topic=document.getElementById('topic').value.trim();
+const format=document.getElementById('format').value;
+if(!topic){alert('Please enter a topic first.');return;}
+document.getElementById('result').textContent=
+'Video idea: '+topic+' ('+format+'). Connect an AI generation service to create the actual video.';
+document.getElementById('queue').textContent='Draft idea: '+topic;
+}
+</script>
+</body>
+</html>
