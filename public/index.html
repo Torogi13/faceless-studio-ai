@@ -78,7 +78,36 @@ a{color:#65e6bd}
 <div id="scriptResult" class="result">Your script draft will appear here.</div>
 <button onclick="copyScript()">Copy Script</button>
 </div>
+<div class="card">
+<h2>🎬 AI Video Studio</h2>
+<p>Create a video production plan for your faceless YouTube channel.</p>
 
+<label>Video topic</label>
+<input id="studioTopic" placeholder="Example: 5 AI tools that can make you rich">
+
+<label>Video format</label>
+<select id="studioFormat">
+<option>YouTube Shorts</option>
+<option>Long-form YouTube Video</option>
+</select>
+
+<label>Video style</label>
+<select id="studioStyle">
+<option>Faceless documentary</option>
+<option>Animated storytelling</option>
+<option>AI technology explainer</option>
+<option>Gaming commentary</option>
+<option>Motivational video</option>
+</select>
+
+<button onclick="createVideoPlan()">Create Video Plan</button>
+
+<div id="videoPlan" class="result">
+Your video production plan will appear here.
+</div>
+
+<button onclick="copyVideoPlan()">Copy Video Plan</button>
+</div>
 <div class="card">
 <h2>📅 Publishing Planner</h2>
 <p>Daily target: <strong id="target">2 videos</strong></p>
@@ -109,6 +138,53 @@ a{color:#65e6bd}
 
 </main>
 <script>
+  function createVideoPlan(){
+let topic=document.getElementById("studioTopic").value.trim();
+let format=document.getElementById("studioFormat").value;
+let style=document.getElementById("studioStyle").value;
+
+if(!topic){
+alert("Please enter a video topic.");
+return;
+}
+
+let plan=
+"VIDEO PRODUCTION PLAN\n\n"+
+"TOPIC: "+topic+"\n"+
+"FORMAT: "+format+"\n"+
+"STYLE: "+style+"\n\n"+
+"TITLE: "+topic+" — You Won't Believe This!\n\n"+
+"HOOK:\n"+
+"Wait until you discover the truth about "+topic+"!\n\n"+
+"SCENE 1:\n"+
+"Show an attention-grabbing visual introducing the topic.\n\n"+
+"SCENE 2:\n"+
+"Explain the first important point using relevant footage.\n\n"+
+"SCENE 3:\n"+
+"Explain the second point with engaging visuals.\n\n"+
+"SCENE 4:\n"+
+"Reveal the most surprising information.\n\n"+
+"ENDING:\n"+
+"Ask viewers to like, comment, and subscribe.\n\n"+
+"VOICEOVER:\n"+
+"Create an English voiceover using the script above.\n\n"+
+"EDITING:\n"+
+"Add subtitles, background music, transitions, and relevant footage.\n\n"+
+"STATUS: Production plan created. Video rendering is not connected yet.";
+
+document.getElementById("videoPlan").textContent=plan;
+}
+
+function copyVideoPlan(){
+let text=document.getElementById("videoPlan").textContent;
+if(text.includes("Your video production plan")){
+alert("Create a video plan first.");
+return;
+}
+navigator.clipboard.writeText(text)
+.then(()=>alert("Video plan copied!"))
+.catch(()=>alert("Please copy the text manually."));
+}
 function saveSettings(){
 localStorage.setItem("channel",document.getElementById("channel").value);
 document.getElementById("saved").textContent="Settings saved on this device.";
