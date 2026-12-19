@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -25,6 +24,7 @@ textarea{min-height:120px}
 a{color:#65e6bd}
 .status{color:#65e6bd;font-weight:bold}
 video{width:100%;max-height:500px;background:#000;border-radius:10px;margin-top:12px}
+audio{width:100%;margin-top:12px}
 </style>
 </head>
 <body>
@@ -153,6 +153,52 @@ Your browser does not support video playback.
 </div>
 
 <div class="card">
+<h2>🎙️ AI Voiceover Studio</h2>
+<p>Turn your scripts into AI voiceovers using Magic Hour.</p>
+
+<label>Enter your script</label>
+<textarea id="voiceScript" placeholder="Paste your video script here..."></textarea>
+
+<label>Choose AI voice</label>
+<select id="voiceName">
+<option value="cv-0001">Ashley</option>
+<option value="cv-0002">Wade</option>
+<option value="cv-0003">Lauren</option>
+<option value="cv-0004">Nicholas</option>
+<option value="cv-0005">Diana</option>
+<option value="cv-0006">Everett</option>
+<option value="cv-0007">Madison</option>
+<option value="cv-0008">Daniel</option>
+<option value="cv-0009">Wren</option>
+<option value="cv-0010">Alistair</option>
+<option value="cv-0014">Christopher</option>
+<option value="cv-0017">Kelsey</option>
+<option value="cv-0019">Tessa</option>
+<option value="cv-0020">Emeka</option>
+</select>
+
+<label>Language</label>
+<select id="voiceLanguage">
+<option value="english">English</option>
+<option value="filipino">Filipino</option>
+<option value="tagalog">Tagalog</option>
+</select>
+
+<label>Voice speed</label>
+<select id="voiceSpeed">
+<option value="1">Normal</option>
+<option value="0.85">Slow</option>
+<option value="1.15">Fast</option>
+</select>
+
+<button id="voiceButton" onclick="generateVoice()">🎙️ Generate Voiceover</button>
+<button class="secondary" onclick="checkVoiceStatus()">Check Voice Status</button>
+
+<div id="voiceStatus" class="result">Your voiceover will appear here.</div>
+<audio id="generatedAudio" controls style="display:none"></audio>
+</div>
+
+<div class="card">
 <h2>📅 Publishing Planner</h2>
 <p>Daily target: <strong id="target">2 videos</strong></p>
 <p>Publishing mode: <strong id="publishingDisplay">Automatic</strong></p>
@@ -173,10 +219,9 @@ Your browser does not support video playback.
 
 <div class="card">
 <h2>🚀 Creator Tools</h2>
-<p><a href="https://studio.youtube.com/" target="_blank">YouTube Studio</a></p>
-<p><a href="https://www.capcut.com/" target="_blank">CapCut Video Editor</a></p>
-<p><a href="https://www.canva.com/" target="_blank">Canva Thumbnails</a></p>
-<p><a href="https://elevenlabs.io/" target="_blank">AI Voiceovers</a></p>
+<p><a href="https://studio.youtube.com/" target="_blank" rel="noopener">YouTube Studio</a></p>
+<p><a href="https://www.capcut.com/" target="_blank" rel="noopener">CapCut Video Editor</a></p>
+<p><a href="https://www.canva.com/" target="_blank" rel="noopener">Canva Thumbnails</a></p>
 </div>
 
 <div class="card">
@@ -186,14 +231,16 @@ Your browser does not support video playback.
 <p>YouTube connection: <strong id="youtubeStatus">Not checked</strong></p>
 <p>Automatic niche research: <strong>Not connected</strong></p>
 <p>Automatic video editing: <strong>Not connected</strong></p>
+<p>AI voiceover: <strong>Available after server and API testing</strong></p>
 <p>Automatic YouTube publishing: <strong>Not connected</strong></p>
-<p class="small">These features will be marked connected only after they are implemented and tested.</p>
+<p class="small">Features are marked as connected only after they are implemented and tested.</p>
 </div>
 
 </main>
 
 <script>
 let currentProjectId = localStorage.getItem("magicHourProjectId") || "";
+let currentVoiceProjectId = localStorage.getItem("magicHourVoiceProjectId") || "";
 
 function saveSettings(){
 localStorage.setItem("channel",document.getElementById("channel").value);
@@ -357,7 +404,94 @@ result+="\n\nNo downloadable video URL was returned.";
 }else{
 result+="\n\nYour video is still processing. Check again shortly.";
 }
+output.textContent=result;
+}catch(error){
+output.textContent="ERROR: "+error.message;
+}
+}
 
+async function generateVoice(){
+let script=document.getElementById("voiceScript").value.trim();
+let voiceName=document.getElementById("voiceName").value;
+let language=document.getElementById("voiceLanguage").value;
+let speed=Number(document.getElementById("voiceSpeed").value);
+let button=document.getElementById("voiceButton");
+let output=document.getElementById("voiceStatus");
+let player=document.getElementById("generatedAudio");
+
+if(!script){
+alert("Please enter your script first.");
+return;
+}
+
+button.disabled=true;
+output.textContent="Generating your AI voiceover. Please wait...";
+
+try{
+let response=await fetch("/api/generate-voice",{
+method:"POST",
+credentials:"same-origin",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+script:script,
+voiceName:voiceName,
+language:language,
+speed:speed
+})
+});
+
+let data=await response.json();
+if(!response.ok)throw new Error(data.error||"Voice generation failed.");
+if(!data.projectId)throw new Error("No voice project ID received.");
+
+currentVoiceProjectId=data.projectId;
+localStorage.setItem("magicHourVoiceProjectId",currentVoiceProjectId);
+
+player.pause();
+player.removeAttribute("src");
+player.style.display="none";
+
+output.textContent="Voiceover generation started!\nProject ID: "+currentVoiceProjectId+
+"\nCredits charged: "+(data.creditsCharged??"Check your Magic Hour account")+
+"\n\nTap Check Voice Status shortly.";
+
+}catch(error){
+output.textContent="ERROR: "+error.message;
+}finally{
+button.disabled=false;
+button.textContent="🎙️ Generate Voiceover";
+}
+}
+
+async function checkVoiceStatus(){
+let output=document.getElementById("voiceStatus");
+let player=document.getElementById("generatedAudio");
+
+if(!currentVoiceProjectId){
+output.textContent="No voiceover project found. Generate a voiceover first.";
+return;
+}
+
+output.textContent="Checking voiceover progress...";
+
+try{
+let response=await fetch("/api/voice-status/"+encodeURIComponent(currentVoiceProjectId),{
+credentials:"same-origin"
+});
+let data=await response.json();
+if(!response.ok)throw new Error(data.error||"Could not check voice status.");
+
+let result="PROJECT ID: "+currentVoiceProjectId+
+"\nSTATUS: "+(data.status||"Unknown");
+
+if(data.downloads&&data.downloads.length&&data.downloads[0].url){
+player.src=data.downloads[0].url;
+player.style.display="block";
+player.load();
+result+="\n\nYour AI voiceover is ready! Play it below.";
+}else{
+result+="\n\nYour voiceover is still processing. Check again shortly.";
+}
 output.textContent=result;
 
 }catch(error){
@@ -419,13 +553,4 @@ document.getElementById("magicStatus").textContent="Unable to check";
 document.getElementById("channel").value=localStorage.getItem("channel")||"@norage2op";
 document.getElementById("format").value=localStorage.getItem("format")||"Both Shorts and Long Videos";
 document.getElementById("language").value=localStorage.getItem("language")||"English";
-document.getElementById("daily").value=localStorage.getItem("daily")||"2";
-document.getElementById("publishing").value=localStorage.getItem("publishing")||"Automatic";
-document.getElementById("target").textContent=document.getElementById("daily").value+" videos";
-document.getElementById("publishingDisplay").textContent=document.getElementById("publishing").value;
-
-showQueue();
-checkConfiguration();
-</script>
-</body>
-</html>
+document.getElementById("daily").value=
