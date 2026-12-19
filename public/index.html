@@ -15,31 +15,56 @@ main{padding:18px;max-width:850px;margin:auto}
 .card{background:#151f37;border:1px solid #293957;border-radius:14px;padding:18px;margin-bottom:16px}
 h2{font-size:18px;margin-top:0}
 p{color:#b7c3d9;line-height:1.5}
-button{background:#65e6bd;color:#07131b;border:0;padding:12px 16px;border-radius:9px;font-weight:bold;margin-top:8px;cursor:pointer}
+button{background:#65e6bd;color:#07131b;border:0;padding:12px 16px;border-radius:9px;font-weight:bold;margin:8px 5px 0 0;cursor:pointer}
+button.secondary{background:#293957;color:white}
 input,select,textarea{width:100%;padding:12px;margin:8px 0;background:#0b1428;color:white;border:1px solid #40506e;border-radius:8px}
 textarea{min-height:120px}
-.result{background:#0b1428;padding:12px;border-radius:8px;white-space:pre-wrap;margin-top:12px;color:#d8e6ff}
+.result{background:#0b1428;padding:12px;border-radius:8px;white-space:pre-wrap;margin-top:12px;color:#d8e6ff;overflow-wrap:anywhere}
 .small{font-size:12px;color:#8fa1bf}
 a{color:#65e6bd}
+.status{color:#65e6bd;font-weight:bold}
 </style>
 </head>
 <body>
+
 <header>
 <h1>Faceless Studio AI</h1>
 <p>Your faceless YouTube channel command center</p>
 </header>
+
 <main>
 
 <div class="card">
 <h2>📺 Channel Settings</h2>
 <label>YouTube channel</label>
 <input id="channel" value="@norage2op">
+
 <label>Video format</label>
-<select id="format"><option>Both Shorts and Long Videos</option><option>Shorts only</option><option>Long videos only</option></select>
+<select id="format">
+<option>Both Shorts and Long Videos</option>
+<option>Shorts only</option>
+<option>Long videos only</option>
+</select>
+
 <label>Language</label>
-<select id="language"><option>English</option><option>Filipino</option></select>
+<select id="language">
+<option>English</option>
+<option>Filipino</option>
+</select>
+
 <label>Videos per day</label>
-<select id="daily"><option>2</option><option>1</option><option>3</option></select>
+<select id="daily">
+<option>2</option>
+<option>1</option>
+<option>3</option>
+</select>
+
+<label>Publishing mode</label>
+<select id="publishing">
+<option>Automatic</option>
+<option>Review before publishing</option>
+</select>
+
 <button onclick="saveSettings()">Save Settings</button>
 <p id="saved" class="small"></p>
 </div>
@@ -72,23 +97,29 @@ a{color:#65e6bd}
 <h2>📝 Script Creator</h2>
 <label>Video topic</label>
 <input id="scriptTopic" placeholder="Enter your video topic">
+
 <label>Video type</label>
-<select id="scriptType"><option>Short video</option><option>Long video</option></select>
+<select id="scriptType">
+<option>Short video</option>
+<option>Long video</option>
+</select>
+
 <button onclick="makeScript()">Create Script Draft</button>
 <div id="scriptResult" class="result">Your script draft will appear here.</div>
-<button onclick="copyScript()">Copy Script</button>
+<button onclick="copyScript()" class="secondary">Copy Script</button>
 </div>
+
 <div class="card">
 <h2>🎬 AI Video Studio</h2>
-<p>Create a video production plan for your faceless YouTube channel.</p>
+<p>Generate a real AI video through your connected Magic Hour API.</p>
 
-<label>Video topic</label>
-<input id="studioTopic" placeholder="Example: 5 AI tools that can make you rich">
+<label>Video topic or full video prompt</label>
+<textarea id="studioTopic" placeholder="Example: A cinematic PUBG battle with dramatic action and realistic visuals."></textarea>
 
 <label>Video format</label>
 <select id="studioFormat">
-<option>YouTube Shorts</option>
-<option>Long-form YouTube Video</option>
+<option value="shorts">YouTube Shorts (Vertical)</option>
+<option value="landscape">Long-form (Landscape)</option>
 </select>
 
 <label>Video style</label>
@@ -98,21 +129,31 @@ a{color:#65e6bd}
 <option>AI technology explainer</option>
 <option>Gaming commentary</option>
 <option>Motivational video</option>
+<option>Cinematic realistic</option>
 </select>
 
-<button onclick="createVideoPlan()">Create Video Plan</button>
+<label>Video duration</label>
+<select id="studioDuration">
+<option value="5">5 seconds</option>
+<option value="8">8 seconds</option>
+<option value="10">10 seconds</option>
+</select>
 
-<div id="videoPlan" class="result">
-Your video production plan will appear here.
+<button id="generateButton" onclick="generateVideo()">🎬 Generate Real AI Video</button>
+<button class="secondary" onclick="checkVideoStatus()">Check Video Status</button>
+
+<div id="videoPlan" class="result">Your video production plan will appear here.</div>
+<div id="videoStatus" class="result">Your generated video status will appear here.</div>
+
+<button class="secondary" onclick="copyVideoPlan()">Copy Video Plan</button>
 </div>
 
-<button onclick="copyVideoPlan()">Copy Video Plan</button>
-</div>
 <div class="card">
 <h2>📅 Publishing Planner</h2>
 <p>Daily target: <strong id="target">2 videos</strong></p>
-<p>Publishing mode: <strong>Review before publishing</strong></p>
-<p class="small">This planner does not upload videos automatically.</p>
+<p>Publishing mode: <strong id="publishingDisplay">Automatic</strong></p>
+<p class="small">Automatic publishing still requires a completed and tested YouTube upload system.</p>
+
 <label>Video title</label>
 <input id="videoTitle" placeholder="Enter finished video title">
 <button onclick="addVideo()">Add to Content Queue</button>
@@ -120,8 +161,14 @@ Your video production plan will appear here.
 </div>
 
 <div class="card">
+<h2>📊 YouTube Channel</h2>
+<button onclick="connectYouTube()">Connect YouTube Account</button>
+<button class="secondary" onclick="loadChannel()">Refresh Channel Details</button>
+<div id="channelResult" class="result">Connect your YouTube account to view channel details.</div>
+</div>
+
+<div class="card">
 <h2>🚀 Creator Tools</h2>
-<p>Use these services to create and edit your videos.</p>
 <p><a href="https://studio.youtube.com/" target="_blank">YouTube Studio</a></p>
 <p><a href="https://www.capcut.com/" target="_blank">CapCut Video Editor</a></p>
 <p><a href="https://www.canva.com/" target="_blank">Canva Thumbnails</a></p>
@@ -130,65 +177,32 @@ Your video production plan will appear here.
 
 <div class="card">
 <h2>⚙️ Automation Status</h2>
-<p>Dashboard: <strong>Active</strong></p>
-<p>AI video generation: <strong>Not connected</strong></p>
-<p>YouTube automatic uploading: <strong>Not connected</strong></p>
-<p class="small">Connect secure AI services and YouTube authorization before enabling real automation. Never share your Google password or verification codes.</p>
+<p>Website: <strong class="status">Online</strong></p>
+<p>Magic Hour API: <strong id="magicStatus">Checking...</strong></p>
+<p>YouTube connection: <strong id="youtubeStatus">Not checked</strong></p>
+<p>Automatic niche research: <strong>Not connected</strong></p>
+<p>Automatic video editing: <strong>Not connected</strong></p>
+<p>Automatic YouTube publishing: <strong>Not connected</strong></p>
+<p class="small">These features will be marked connected only after they are implemented and tested.</p>
 </div>
 
 </main>
+
 <script>
-  function createVideoPlan(){
-let topic=document.getElementById("studioTopic").value.trim();
-let format=document.getElementById("studioFormat").value;
-let style=document.getElementById("studioStyle").value;
+let currentProjectId = localStorage.getItem("magicHourProjectId") || "";
 
-if(!topic){
-alert("Please enter a video topic.");
-return;
-}
-
-let plan=
-"VIDEO PRODUCTION PLAN\n\n"+
-"TOPIC: "+topic+"\n"+
-"FORMAT: "+format+"\n"+
-"STYLE: "+style+"\n\n"+
-"TITLE: "+topic+" — You Won't Believe This!\n\n"+
-"HOOK:\n"+
-"Wait until you discover the truth about "+topic+"!\n\n"+
-"SCENE 1:\n"+
-"Show an attention-grabbing visual introducing the topic.\n\n"+
-"SCENE 2:\n"+
-"Explain the first important point using relevant footage.\n\n"+
-"SCENE 3:\n"+
-"Explain the second point with engaging visuals.\n\n"+
-"SCENE 4:\n"+
-"Reveal the most surprising information.\n\n"+
-"ENDING:\n"+
-"Ask viewers to like, comment, and subscribe.\n\n"+
-"VOICEOVER:\n"+
-"Create an English voiceover using the script above.\n\n"+
-"EDITING:\n"+
-"Add subtitles, background music, transitions, and relevant footage.\n\n"+
-"STATUS: Production plan created. Video rendering is not connected yet.";
-
-document.getElementById("videoPlan").textContent=plan;
-}
-
-function copyVideoPlan(){
-let text=document.getElementById("videoPlan").textContent;
-if(text.includes("Your video production plan")){
-alert("Create a video plan first.");
-return;
-}
-navigator.clipboard.writeText(text)
-.then(()=>alert("Video plan copied!"))
-.catch(()=>alert("Please copy the text manually."));
-}
 function saveSettings(){
 localStorage.setItem("channel",document.getElementById("channel").value);
+localStorage.setItem("format",document.getElementById("format").value);
+localStorage.setItem("language",document.getElementById("language").value);
+localStorage.setItem("daily",document.getElementById("daily").value);
+localStorage.setItem("publishing",document.getElementById("publishing").value);
+
 document.getElementById("saved").textContent="Settings saved on this device.";
+document.getElementById("target").textContent=document.getElementById("daily").value+" videos";
+document.getElementById("publishingDisplay").textContent=document.getElementById("publishing").value;
 }
+
 function findNiche(){
 let n=document.getElementById("niche").value;
 let ideas={
@@ -202,42 +216,233 @@ let ideas={
 };
 document.getElementById("nicheResult").textContent="Selected niche: "+n+"\n\nContent direction:\n"+ideas[n];
 }
+
 function makeIdea(){
 let t=document.getElementById("topic").value.trim();
 if(!t){alert("Please enter a topic.");return;}
 document.getElementById("ideaResult").textContent=
-"TITLE: The Truth About "+t+"\n\nHOOK: What if everything you knew about "+t+" was about to change?\n\nVIDEO IDEA: Explain "+t+" using three interesting facts, simple examples, and a surprising conclusion.\n\nCALL TO ACTION: Follow for more interesting videos!";
+"TITLE: The Truth About "+t+
+"\n\nHOOK: What if everything you knew about "+t+" was about to change?"+
+"\n\nVIDEO IDEA: Explain "+t+" using three interesting facts, simple examples, and a surprising conclusion."+
+"\n\nCALL TO ACTION: Follow for more interesting videos!";
 }
+
 function makeScript(){
 let t=document.getElementById("scriptTopic").value.trim();
 if(!t){alert("Please enter a topic.");return;}
+
 let type=document.getElementById("scriptType").value;
-let s="TITLE: "+t+"\n\nHOOK:\nHave you ever wondered about "+t+"? Stay until the end because this is interesting!\n\nMAIN CONTENT:\nToday, we're exploring "+t+". First, explain the most surprising fact. Next, share an example that viewers can understand. Finally, explain why this topic matters.\n\nENDING:\nWhat do you think? Share your thoughts in the comments and follow for more videos.";
+let s="TITLE: "+t+
+"\n\nHOOK:\nHave you ever wondered about "+t+"? Stay until the end because this is interesting!"+
+"\n\nMAIN CONTENT:\nToday, we're exploring "+t+". First, explain the most surprising fact. Next, share an example that viewers can understand. Finally, explain why this topic matters."+
+"\n\nENDING:\nWhat do you think? Share your thoughts in the comments and follow for more videos.";
+
 if(type==="Short video")s="SHORT VIDEO SCRIPT\n\n"+s;
 else s="LONG VIDEO SCRIPT OUTLINE\n\n"+s+"\n\nExpand each main point with research, examples, and supporting visuals before recording.";
+
 document.getElementById("scriptResult").textContent=s;
 }
+
+async function copyText(text){
+try{
+await navigator.clipboard.writeText(text);
+alert("Copied!");
+}catch(e){
+alert("Please select and copy the text manually.");
+}
+}
+
 function copyScript(){
 let s=document.getElementById("scriptResult").textContent;
 if(!s||s.includes("Your script draft")){alert("Create a script first.");return;}
-navigator.clipboard.writeText(s).then(()=>alert("Script copied!")).catch(()=>alert("Please select and copy the script manually."));
+copyText(s);
 }
+
+function createVideoPlan(){
+let topic=document.getElementById("studioTopic").value.trim();
+let format=document.getElementById("studioFormat").value;
+let style=document.getElementById("studioStyle").value;
+
+if(!topic){alert("Please enter a video topic.");return;}
+
+let plan="VIDEO PRODUCTION PLAN\n\n"+
+"TOPIC: "+topic+"\n"+
+"FORMAT: "+format+"\n"+
+"STYLE: "+style+"\n\n"+
+"HOOK: Introduce the topic with an attention-grabbing opening.\n"+
+"SCENE 1: Introduce the subject.\n"+
+"SCENE 2: Explain the main point.\n"+
+"SCENE 3: Show an interesting example.\n"+
+"ENDING: Invite viewers to subscribe.\n\n"+
+"STATUS: Plan created. Generate a video separately using the button below.";
+
+document.getElementById("videoPlan").textContent=plan;
+}
+
+function copyVideoPlan(){
+let text=document.getElementById("videoPlan").textContent;
+if(text.includes("Your video production plan")){alert("Create a video plan first.");return;}
+copyText(text);
+}
+
+async function generateVideo(){
+let topic=document.getElementById("studioTopic").value.trim();
+let format=document.getElementById("studioFormat").value;
+let style=document.getElementById("studioStyle").value;
+let duration=Number(document.getElementById("studioDuration").value);
+let button=document.getElementById("generateButton");
+let output=document.getElementById("videoStatus");
+
+if(!topic){
+alert("Please enter a video topic first.");
+return;
+}
+
+let prompt=topic+". Visual style: "+style+". Create an engaging video with clear visuals.";
+
+button.disabled=true;
+button.textContent="Starting video generation...";
+output.textContent="Connecting to Magic Hour. Please wait.";
+
+try{
+let response=await fetch("/api/generate-video",{
+method:"POST",
+credentials:"same-origin",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+prompt:prompt,
+format:format,
+duration:duration
+})
+});
+
+let data=await response.json();
+
+if(!response.ok){
+throw new Error(data.error||"Video generation failed.");
+}
+
+if(!data.projectId){
+throw new Error("The server did not return a video project ID.");
+}
+
+currentProjectId=data.projectId;
+localStorage.setItem("magicHourProjectId",currentProjectId);
+
+output.textContent="Video generation started successfully!\n\nProject ID: "+currentProjectId+
+"\nCredits charged: "+(data.creditsCharged??"Check your Magic Hour account")+
+"\n\nTap Check Video Status to see the progress.";
+
+}catch(error){
+output.textContent="ERROR: "+error.message+
+"\n\nCheck that your YouTube account is connected and Magic Hour is configured.";
+}finally{
+button.disabled=false;
+button.textContent="🎬 Generate Real AI Video";
+}
+}
+
+async function checkVideoStatus(){
+let output=document.getElementById("videoStatus");
+
+if(!currentProjectId){
+output.textContent="No video project found. Generate a video first.";
+return;
+}
+
+output.textContent="Checking video progress...";
+
+try{
+let response=await fetch("/api/video-status/"+encodeURIComponent(currentProjectId),{
+credentials:"same-origin"
+});
+
+let data=await response.json();
+
+if(!response.ok){
+throw new Error(data.error||"Could not check video status.");
+}
+
+let result="PROJECT ID: "+(data.projectId||currentProjectId)+
+"\nSTATUS: "+(data.status||"Unknown");
+
+if(data.downloads&&data.downloads.length){
+result+="\n\nDOWNLOAD INFORMATION:\n"+JSON.stringify(data.downloads,null,2);
+}
+
+output.textContent=result;
+
+}catch(error){
+output.textContent="ERROR: "+error.message;
+}
+}
+
 function addVideo(){
-let t=document.getElementById("videoTitle").value.trim();
-if(!t){alert("Enter a video title.");return;}
-let q=JSON.parse(localStorage.getItem("videoQueue")||"[]");
-q.push(t);
-localStorage.setItem("videoQueue",JSON.stringify(q));
+let title=document.getElementById("videoTitle").value.trim();
+if(!title){alert("Enter a video title.");return;}
+
+let queue=JSON.parse(localStorage.getItem("videoQueue")||"[]");
+queue.push(title);
+localStorage.setItem("videoQueue",JSON.stringify(queue));
 showQueue();
 document.getElementById("videoTitle").value="";
 }
+
 function showQueue(){
-let q=JSON.parse(localStorage.getItem("videoQueue")||"[]");
-document.getElementById("queue").textContent=q.length?q.map((v,i)=>(i+1)+". "+v).join("\n"):"Your content queue is empty.";
+let queue=JSON.parse(localStorage.getItem("videoQueue")||"[]");
+document.getElementById("queue").textContent=
+queue.length?queue.map((v,i)=>(i+1)+". "+v).join("\n"):"Your content queue is empty.";
 }
+
+function connectYouTube(){
+window.location.href="/auth/google";
+}
+
+async function loadChannel(){
+let output=document.getElementById("channelResult");
+output.textContent="Loading channel details...";
+
+try{
+let response=await fetch("/api/channel",{credentials:"same-origin"});
+let data=await response.json();
+
+if(!response.ok)throw new Error(data.error||"YouTube connection failed.");
+
+output.textContent=
+"CHANNEL: "+(data.title||"Unknown")+
+"\nHANDLE: "+(data.customUrl||"")+
+"\nSUBSCRIBERS: "+(data.subscribers||"0")+
+"\nVIEWS: "+(data.views||"0")+
+"\nVIDEOS: "+(data.videoCount||"0");
+
+document.getElementById("youtubeStatus").textContent="Connected";
+}catch(error){
+output.textContent=error.message;
+document.getElementById("youtubeStatus").textContent="Not connected";
+}
+}
+
+async function checkConfiguration(){
+try{
+let response=await fetch("/api/config");
+let data=await response.json();
+document.getElementById("magicStatus").textContent=
+data.magicHourConfigured?"API key detected":"API key missing";
+}catch(error){
+document.getElementById("magicStatus").textContent="Unable to check";
+}
+}
+
 document.getElementById("channel").value=localStorage.getItem("channel")||"@norage2op";
-document.getElementById("target").textContent=(document.getElementById("daily").value)+" videos";
+document.getElementById("format").value=localStorage.getItem("format")||"Both Shorts and Long Videos";
+document.getElementById("language").value=localStorage.getItem("language")||"English";
+document.getElementById("daily").value=localStorage.getItem("daily")||"2";
+document.getElementById("publishing").value=localStorage.getItem("publishing")||"Automatic";
+document.getElementById("target").textContent=document.getElementById("daily").value+" videos";
+document.getElementById("publishingDisplay").textContent=document.getElementById("publishing").value;
+
 showQueue();
+checkConfiguration();
 </script>
 </body>
 </html>
