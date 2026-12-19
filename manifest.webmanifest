@@ -1,0 +1,11 @@
+{
+  "name": "Faceless Studio AI",
+  "short_name": "Faceless Studio",
+  "description": "Mobile dashboard for managing an AI-assisted YouTube workflow.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0e17",
+  "theme_color": "#0a0e17",
+  "orientation": "portrait",
+  "icons": []
+}
