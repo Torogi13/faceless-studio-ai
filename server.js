@@ -57,7 +57,8 @@ function requireAuth(req, res, next) {
 app.get("/api/config", (_req, res) => {
   res.json({
     configured: missing.length === 0,
-    missing
+    missing,
+    magicHourConfigured: Boolean(process.env.MAGIC_HOUR_API_KEY)
   });
 });
 
@@ -116,7 +117,6 @@ app.get("/auth/google/callback", async (req, res) => {
 app.get("/api/channel", requireAuth, async (req, res) => {
   try {
     const oauth = oauthClient();
-
     oauth.setCredentials(req.session.tokens);
 
     oauth.on("tokens", tokens => {
@@ -152,7 +152,6 @@ app.get("/api/channel", requireAuth, async (req, res) => {
       views: channel.statistics?.viewCount,
       videoCount: channel.statistics?.videoCount
     });
-
   } catch (e) {
     console.error("Channel lookup failed:", e.message);
 
@@ -180,14 +179,126 @@ app.get("/api/automation", (_req, res) => {
       "Australia"
     ],
     nicheStrategy: "AI-assisted research",
-    publishing: "Automatic after production pipeline is configured"
+    publishing: "Automatic publishing is not yet configured"
   });
 });
 
-app.post("/api/generate-video", requireAuth, async (_req, res) => {
-  res.status(501).json({
-    error: "Magic Hour video generation is not connected yet."
-  });
+// Create a video using Magic Hour.
+// This starts a paid-credit generation job.
+app.post("/api/generate-video", requireAuth, async (req, res) => {
+  try {
+    const apiKey = process.env.MAGIC_HOUR_API_KEY;
+
+    if (!apiKey) {
+      return res.status(503).json({
+        error: "Magic Hour API key is missing from Render."
+      });
+    }
+
+    const prompt = String(req.body.prompt || "").trim();
+
+    if (!prompt) {
+      return res.status(400).json({
+        error: "Please enter a video prompt."
+      });
+    }
+
+    const duration = Math.min(
+      10,
+      Math.max(5, Number(req.body.duration) || 5)
+    );
+
+    const aspectRatio =
+      req.body.format === "landscape" ? "16:9" : "9:16";
+
+    const response = await fetch(
+      "https://api.magichour.ai/v1/text-to-video",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          end_seconds: duration,
+          aspect_ratio: aspectRatio,
+          model: "ltx-2.5",
+          resolution: "480p",
+          audio: true,
+          style: {
+            prompt
+          }
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("Magic Hour error:", data);
+
+      return res.status(response.status).json({
+        error: data.message || data.error || "Magic Hour could not start the video."
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Video generation started.",
+      projectId: data.id,
+      creditsCharged: data.credits_charged
+    });
+  } catch (e) {
+    console.error("Video generation failed:", e.message);
+
+    res.status(500).json({
+      error: "Could not start video generation. Please try again."
+    });
+  }
+});
+
+// Check the progress of a Magic Hour video.
+app.get("/api/video-status/:id", requireAuth, async (req, res) => {
+  try {
+    const apiKey = process.env.MAGIC_HOUR_API_KEY;
+
+    if (!apiKey) {
+      return res.status(503).json({
+        error: "Magic Hour API key is missing from Render."
+      });
+    }
+
+    const projectId = encodeURIComponent(req.params.id);
+
+    const response = await fetch(
+      `https://api.magichour.ai/v1/video-projects/${projectId}`,
+      {
+        headers: {
+          "Authorization": `Bearer ${apiKey}`
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: data.message || "Could not check video status."
+      });
+    }
+
+    res.json({
+      projectId: data.id,
+      status: data.status,
+      downloads: data.downloads || []
+    });
+  } catch (e) {
+    console.error("Video status failed:", e.message);
+
+    res.status(500).json({
+      error: "Could not check video status."
+    });
+  }
 });
 
 app.listen(PORT, () => {
