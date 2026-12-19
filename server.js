@@ -5,6 +5,7 @@ const { google } = require("googleapis");
 const path = require("path");
 
 const app = express();
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 const required = ["SESSION_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI"];
 const missing = required.filter(k => !process.env[k]);
@@ -37,11 +38,15 @@ app.get("/auth/google", (req, res) => {
   const state = require("crypto").randomBytes(24).toString("hex");
   req.session.oauthState = state;
   const url = oauth.generateAuthUrl({
-    access_type: "offline",
-    prompt: "consent",
-    scope: ["https://www.googleapis.com/auth/youtube.readonly", "https://www.googleapis.com/auth/youtube.upload"],
-    state
-  });
+  access_type: "offline",
+  prompt: "consent",
+  scope: [
+    "https://www.googleapis.com/auth/youtube.readonly",
+    "https://www.googleapis.com/auth/youtube.upload"
+  ],
+  state
+});
+  
   res.redirect(url);
 });
 app.get("/auth/google/callback", async (req, res) => {
