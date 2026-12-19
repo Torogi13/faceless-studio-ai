@@ -1,22 +1,167 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>My App</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faceless Studio AI</title>
 <style>
-  html,body{height:100%;margin:0}
-  body{display:flex;align-items:center;justify-content:center;background:#0f1115;color:#e8e8ea;
-       font:16px/1.5 system-ui,sans-serif;padding:24px;box-sizing:border-box;text-align:center}
-  main{max-width:30rem}
-  h1{font-size:1.4rem;margin:0 0 .5rem}
-  p{margin:0;opacity:.75}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;background:#121a30;border-bottom:1px solid #293451}
+h1{margin:0;color:#65e6bd;font-size:25px}
+header p{color:#aab6ce;margin-bottom:0}
+main{padding:18px;max-width:850px;margin:auto}
+.card{background:#151f37;border:1px solid #293957;border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:18px;margin-top:0}
+p{color:#b7c3d9;line-height:1.5}
+button{background:#65e6bd;color:#07131b;border:0;padding:12px 16px;border-radius:9px;font-weight:bold;margin-top:8px;cursor:pointer}
+input,select,textarea{width:100%;padding:12px;margin:8px 0;background:#0b1428;color:white;border:1px solid #40506e;border-radius:8px}
+textarea{min-height:120px}
+.result{background:#0b1428;padding:12px;border-radius:8px;white-space:pre-wrap;margin-top:12px;color:#d8e6ff}
+.small{font-size:12px;color:#8fa1bf}
+a{color:#65e6bd}
 </style>
 </head>
 <body>
+<header>
+<h1>Faceless Studio AI</h1>
+<p>Your faceless YouTube channel command center</p>
+</header>
 <main>
-  <h1>My App</h1>
-  <p>Replace this page with your own website files in the <b>public</b> folder, or fill in the <b>url</b> field when you run the build.</p>
+
+<div class="card">
+<h2>📺 Channel Settings</h2>
+<label>YouTube channel</label>
+<input id="channel" value="@norage2op">
+<label>Video format</label>
+<select id="format"><option>Both Shorts and Long Videos</option><option>Shorts only</option><option>Long videos only</option></select>
+<label>Language</label>
+<select id="language"><option>English</option><option>Filipino</option></select>
+<label>Videos per day</label>
+<select id="daily"><option>2</option><option>1</option><option>3</option></select>
+<button onclick="saveSettings()">Save Settings</button>
+<p id="saved" class="small"></p>
+</div>
+
+<div class="card">
+<h2>🔎 Niche Finder</h2>
+<p>Choose a niche to explore. These are starter suggestions, not live trend research.</p>
+<select id="niche">
+<option>AI technology</option>
+<option>Gaming facts and moments</option>
+<option>Interesting facts</option>
+<option>Motivation and success</option>
+<option>History mysteries</option>
+<option>Space and science</option>
+<option>Business stories</option>
+</select>
+<button onclick="findNiche()">Explore Niche</button>
+<div id="nicheResult" class="result">Your niche suggestions will appear here.</div>
+</div>
+
+<div class="card">
+<h2>💡 Video Idea Generator</h2>
+<label>Enter your topic</label>
+<input id="topic" placeholder="Example: How AI will change the world">
+<button onclick="makeIdea()">Generate Video Idea</button>
+<div id="ideaResult" class="result">Your video idea will appear here.</div>
+</div>
+
+<div class="card">
+<h2>📝 Script Creator</h2>
+<label>Video topic</label>
+<input id="scriptTopic" placeholder="Enter your video topic">
+<label>Video type</label>
+<select id="scriptType"><option>Short video</option><option>Long video</option></select>
+<button onclick="makeScript()">Create Script Draft</button>
+<div id="scriptResult" class="result">Your script draft will appear here.</div>
+<button onclick="copyScript()">Copy Script</button>
+</div>
+
+<div class="card">
+<h2>📅 Publishing Planner</h2>
+<p>Daily target: <strong id="target">2 videos</strong></p>
+<p>Publishing mode: <strong>Review before publishing</strong></p>
+<p class="small">This planner does not upload videos automatically.</p>
+<label>Video title</label>
+<input id="videoTitle" placeholder="Enter finished video title">
+<button onclick="addVideo()">Add to Content Queue</button>
+<div id="queue" class="result">Your content queue is empty.</div>
+</div>
+
+<div class="card">
+<h2>🚀 Creator Tools</h2>
+<p>Use these services to create and edit your videos.</p>
+<p><a href="https://studio.youtube.com/" target="_blank">YouTube Studio</a></p>
+<p><a href="https://www.capcut.com/" target="_blank">CapCut Video Editor</a></p>
+<p><a href="https://www.canva.com/" target="_blank">Canva Thumbnails</a></p>
+<p><a href="https://elevenlabs.io/" target="_blank">AI Voiceovers</a></p>
+</div>
+
+<div class="card">
+<h2>⚙️ Automation Status</h2>
+<p>Dashboard: <strong>Active</strong></p>
+<p>AI video generation: <strong>Not connected</strong></p>
+<p>YouTube automatic uploading: <strong>Not connected</strong></p>
+<p class="small">Connect secure AI services and YouTube authorization before enabling real automation. Never share your Google password or verification codes.</p>
+</div>
+
 </main>
+<script>
+function saveSettings(){
+localStorage.setItem("channel",document.getElementById("channel").value);
+document.getElementById("saved").textContent="Settings saved on this device.";
+}
+function findNiche(){
+let n=document.getElementById("niche").value;
+let ideas={
+"AI technology":"AI tools, future technology, useful AI websites, and AI news explained.",
+"Gaming facts and moments":"Gaming tips, funny moments, challenges, and game facts.",
+"Interesting facts":"Amazing discoveries, unusual facts, and surprising explanations.",
+"Motivation and success":"Success stories, habits, discipline, and inspirational lessons.",
+"History mysteries":"Historical mysteries, lost places, and untold stories.",
+"Space and science":"Planets, space discoveries, science facts, and future missions.",
+"Business stories":"Famous companies, entrepreneurs, money lessons, and business stories."
+};
+document.getElementById("nicheResult").textContent="Selected niche: "+n+"\n\nContent direction:\n"+ideas[n];
+}
+function makeIdea(){
+let t=document.getElementById("topic").value.trim();
+if(!t){alert("Please enter a topic.");return;}
+document.getElementById("ideaResult").textContent=
+"TITLE: The Truth About "+t+"\n\nHOOK: What if everything you knew about "+t+" was about to change?\n\nVIDEO IDEA: Explain "+t+" using three interesting facts, simple examples, and a surprising conclusion.\n\nCALL TO ACTION: Follow for more interesting videos!";
+}
+function makeScript(){
+let t=document.getElementById("scriptTopic").value.trim();
+if(!t){alert("Please enter a topic.");return;}
+let type=document.getElementById("scriptType").value;
+let s="TITLE: "+t+"\n\nHOOK:\nHave you ever wondered about "+t+"? Stay until the end because this is interesting!\n\nMAIN CONTENT:\nToday, we're exploring "+t+". First, explain the most surprising fact. Next, share an example that viewers can understand. Finally, explain why this topic matters.\n\nENDING:\nWhat do you think? Share your thoughts in the comments and follow for more videos.";
+if(type==="Short video")s="SHORT VIDEO SCRIPT\n\n"+s;
+else s="LONG VIDEO SCRIPT OUTLINE\n\n"+s+"\n\nExpand each main point with research, examples, and supporting visuals before recording.";
+document.getElementById("scriptResult").textContent=s;
+}
+function copyScript(){
+let s=document.getElementById("scriptResult").textContent;
+if(!s||s.includes("Your script draft")){alert("Create a script first.");return;}
+navigator.clipboard.writeText(s).then(()=>alert("Script copied!")).catch(()=>alert("Please select and copy the script manually."));
+}
+function addVideo(){
+let t=document.getElementById("videoTitle").value.trim();
+if(!t){alert("Enter a video title.");return;}
+let q=JSON.parse(localStorage.getItem("videoQueue")||"[]");
+q.push(t);
+localStorage.setItem("videoQueue",JSON.stringify(q));
+showQueue();
+document.getElementById("videoTitle").value="";
+}
+function showQueue(){
+let q=JSON.parse(localStorage.getItem("videoQueue")||"[]");
+document.getElementById("queue").textContent=q.length?q.map((v,i)=>(i+1)+". "+v).join("\n"):"Your content queue is empty.";
+}
+document.getElementById("channel").value=localStorage.getItem("channel")||"@norage2op";
+document.getElementById("target").textContent=(document.getElementById("daily").value)+" videos";
+showQueue();
+</script>
 </body>
 </html>
