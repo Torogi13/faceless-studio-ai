@@ -6,6 +6,10 @@ const session = require("express-session");
 const { google } = require("googleapis");
 const path = require("path");
 const crypto = require("crypto");
+const fs = require("fs");
+const { spawn } = require("child_process");
+const multer = require("multer");
+const ffmpegPath = require("ffmpeg-static");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -21,10 +25,24 @@ const required = [
 
 const missing = required.filter(key => !process.env[key]);
 
+// STORAGE
+
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
+const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
+const CLIP_DIR = path.join(DATA_DIR, "clips");
+
+for (const dir of [DATA_DIR, UPLOAD_DIR, CLIP_DIR]) {
+  fs.mkdirSync(dir, { recursive: true });
+}
+
+// MIDDLEWARE
+
 app.use(express.json({ limit: "2mb" }));
+app.use(express.urlencoded({ extended: true }));
 
 app.use(session({
-  secret: process.env.SESSION_SECRET || "development-only-change-me",
+  name: "faceless.sid",
+  secret: process.env.SESSION_SECRET || "development-only-change-this",
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -36,6 +54,23 @@ app.use(session({
 }));
 
 app.use(express.static(path.join(__dirname, "public")));
+
+// VIDEO UPLOAD
+
+const upload = multer({
+  dest: UPLOAD_DIR,
+  limits: {
+    fileSize: 1024 * 1024 * 1024
+  },
+  fileFilter: (_req, file, cb) => {
+    if (!file.mimetype || !file.mimetype.startsWith("video/")) {
+      return cb(new Error("Please upload a valid video file."));
+    }
+    cb(null, true);
+  }
+});
+
+// GOOGLE OAUTH
 
 function oauthClient() {
   return new google.auth.OAuth2(
@@ -54,48 +89,57 @@ function requireAuth(req, res, next) {
   next();
 }
 
-function requireMagicHour(req, res, next) {
-  if (!process.env.MAGIC_HOUR_API_KEY) {
-    return res.status(503).json({
-      error: "Magic Hour API key is not configured."
+function getYouTube(req) {
+  const auth = oauthClient();
+
+  auth.setCredentials(req.session.tokens);
+
+  auth.on("tokens", tokens => {
+    req.session.tokens = {
+      ...req.session.tokens,
+      ...tokens
+    };
+  });
+
+  return google.youtube({
+    version: "v3",
+    auth
+  });
+}
+
+// FFMPEG PROCESSOR
+
+function runFFmpeg(args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(ffmpegPath, args);
+
+    let errorText = "";
+
+    child.stderr.on("data", data => {
+      errorText += data.toString();
     });
-  }
-  next();
-}
 
-async function magicHourRequest(endpoint, options = {}) {
-  const response = await fetch(
-    "https://api.magichour.ai" + endpoint,
-    {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${process.env.MAGIC_HOUR_API_KEY}`,
-        "Content-Type": "application/json",
-        ...(options.headers || {})
+    child.on("error", reject);
+
+    child.on("close", code => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(
+          errorText.slice(-1500) || "Video processing failed."
+        ));
       }
-    }
-  );
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const error = new Error(
-      data.message || data.error || "Magic Hour request failed."
-    );
-    error.status = response.status;
-    throw error;
-  }
-
-  return data;
+    });
+  });
 }
 
-// BASIC HEALTH CHECK
+// HEALTH CHECK
 
 app.get("/api/health", (_req, res) => {
   res.json({
     online: true,
     application: "Faceless Studio AI",
-    version: "2.0"
+    version: "3.0"
   });
 });
 
@@ -105,11 +149,11 @@ app.get("/api/config", (_req, res) => {
   res.json({
     configured: missing.length === 0,
     missing,
-    magicHourConfigured: Boolean(process.env.MAGIC_HOUR_API_KEY)
+    ffmpegAvailable: Boolean(ffmpegPath)
   });
 });
 
-// GOOGLE AUTHENTICATION
+// GOOGLE LOGIN
 
 app.get("/auth/google", (req, res) => {
   if (missing.length) {
@@ -118,12 +162,11 @@ app.get("/auth/google", (req, res) => {
     );
   }
 
-  const oauth = oauthClient();
   const state = crypto.randomBytes(24).toString("hex");
 
   req.session.oauthState = state;
 
-  const url = oauth.generateAuthUrl({
+  const url = oauthClient().generateAuthUrl({
     access_type: "offline",
     prompt: "consent",
     scope: [
@@ -136,6 +179,8 @@ app.get("/auth/google", (req, res) => {
   res.redirect(url);
 });
 
+// GOOGLE CALLBACK
+
 app.get("/auth/google/callback", async (req, res) => {
   try {
     if (
@@ -147,8 +192,9 @@ app.get("/auth/google/callback", async (req, res) => {
       );
     }
 
-    const oauth = oauthClient();
-    const { tokens } = await oauth.getToken(req.query.code);
+    const { tokens } = await oauthClient().getToken(
+      req.query.code
+    );
 
     req.session.tokens = {
       ...req.session.tokens,
@@ -159,32 +205,28 @@ app.get("/auth/google/callback", async (req, res) => {
 
     req.session.save(error => {
       if (error) {
-        console.error("Session save failed:", error.message);
-        return res.status(500).send("Could not save YouTube connection.");
+        return res.status(500).send(
+          "Could not save YouTube connection."
+        );
       }
 
       res.redirect("/");
     });
 
   } catch (error) {
-    console.error("Google authentication failed:", error.message);
-    res.status(500).send("YouTube connection failed. Please try again.");
+    console.error("Google login:", error.message);
+
+    res.status(500).send(
+      "YouTube connection failed."
+    );
   }
 });
 
-// YOUTUBE CHANNEL DETAILS
+// CHANNEL INFORMATION
 
 app.get("/api/channel", requireAuth, async (req, res) => {
   try {
-    const oauth = oauthClient();
-    oauth.setCredentials(req.session.tokens);
-
-    const yt = google.youtube({
-      version: "v3",
-      auth: oauth
-    });
-
-    const result = await yt.channels.list({
+    const result = await getYouTube(req).channels.list({
       part: ["snippet", "statistics"],
       mine: true
     });
@@ -207,67 +249,290 @@ app.get("/api/channel", requireAuth, async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Channel lookup failed:", error.message);
+    console.error("Channel:", error.message);
+
     res.status(500).json({
-      error: "Could not read channel details. Reconnect and try again."
+      error: "Could not load YouTube channel."
     });
   }
 });
 
-// YOUTUBE VIDEO SEARCH
-// Searches public video metadata. It does NOT download videos.
+// YOUTUBE SEARCH
+// Returns metadata only. Does not download videos.
 
 app.get("/api/youtube-search", requireAuth, async (req, res) => {
   try {
     const query = String(req.query.q || "").trim();
 
-    if (!query) {
+    if (!query || query.length > 150) {
       return res.status(400).json({
         error: "Enter a search topic."
       });
     }
 
-    if (query.length > 150) {
-      return res.status(400).json({
-        error: "Search topic is too long."
-      });
-    }
-
-    const oauth = oauthClient();
-    oauth.setCredentials(req.session.tokens);
-
-    const yt = google.youtube({
-      version: "v3",
-      auth: oauth
-    });
-
-    const result = await yt.search.list({
+    const result = await getYouTube(req).search.list({
       part: ["snippet"],
       q: query,
       type: ["video"],
       maxResults: 10,
-      order: "viewCount",
-      videoDuration: "medium"
+      order: "viewCount"
     });
 
-    const videos = (result.data.items || []).map(item => ({
-      videoId: item.id?.videoId,
-      title: item.snippet?.title,
-      channelTitle: item.snippet?.channelTitle,
-      channelId: item.snippet?.channelId,
-      publishedAt: item.snippet?.publishedAt,
-      thumbnail: item.snippet?.thumbnails?.medium?.url
-    }));
-
     res.json({
-      success: true,
-      videos
+      videos: (result.data.items || []).map(video => ({
+        videoId: video.id?.videoId,
+        title: video.snippet?.title,
+        channelTitle: video.snippet?.channelTitle,
+        publishedAt: video.snippet?.publishedAt,
+        thumbnail: video.snippet?.thumbnails?.medium?.url
+      }))
     });
 
   } catch (error) {
-    console.error("YouTube search failed:", error.message);
+    console.error("YouTube search:", error.message);
+
     res.status(500).json({
-      error: "YouTube search failed. Check your connection and API quota."
+      error: "YouTube search failed."
+    });
+  }
+});
+
+// UPLOAD VIDEO
+
+app.post(
+  "/api/videos/upload",
+  requireAuth,
+  upload.single("video"),
+  (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          error: "Choose a video file."
+        });
+      }
+
+      const id = crypto.randomUUID();
+
+      const ext = path.extname(
+        req.file.originalname || ""
+      ) || ".mp4";
+
+      const filename = id + ext.toLowerCase();
+
+      const destination = path.join(
+        UPLOAD_DIR,
+        filename
+      );
+
+      fs.renameSync(req.file.path, destination);
+
+      res.json({
+        success: true,
+        video: {
+          id,
+          filename,
+          size: req.file.size
+        }
+      });
+
+    } catch (error) {
+      console.error("Upload:", error.message);
+
+      res.status(500).json({
+        error: "Video upload failed."
+      });
+    }
+  }
+);
+
+// CREATE CLIPS
+
+app.post("/api/clips/create", requireAuth, async (req, res) => {
+  const filename = String(req.body.filename || "");
+
+  if (!/^[a-f0-9-]+\.[a-z0-9]{2,5}$/i.test(filename)) {
+    return res.status(400).json({
+      error: "Invalid video reference."
+    });
+  }
+
+  const input = path.join(UPLOAD_DIR, filename);
+
+  if (!fs.existsSync(input)) {
+    return res.status(404).json({
+      error: "Uploaded video not found."
+    });
+  }
+
+  const start = Number(req.body.startSeconds || 0);
+  const duration = Number(req.body.clipSeconds || 30);
+  const count = Number(req.body.count || 1);
+
+  const format =
+    req.body.format === "landscape"
+      ? "landscape"
+      : "vertical";
+
+  if (
+    !Number.isFinite(start) ||
+    start < 0 ||
+    !Number.isFinite(duration) ||
+    duration < 5 ||
+    duration > 180 ||
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > 10
+  ) {
+    return res.status(400).json({
+      error: "Invalid clipping settings."
+    });
+  }
+
+  const clips = [];
+
+  try {
+    for (let i = 0; i < count; i++) {
+      const id = crypto.randomUUID();
+      const outputName = id + ".mp4";
+
+      const output = path.join(
+        CLIP_DIR,
+        outputName
+      );
+
+      const clipStart = start + i * duration;
+
+      const videoFilter =
+        format === "vertical"
+          ? "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
+          : "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2";
+
+      await runFFmpeg([
+        "-y",
+        "-ss", String(clipStart),
+        "-i", input,
+        "-t", String(duration),
+        "-vf", videoFilter,
+        "-c:v", "libx264",
+        "-preset", "veryfast",
+        "-crf", "23",
+        "-c:a", "aac",
+        "-b:a", "128k",
+        "-movflags", "+faststart",
+        output
+      ]);
+
+      clips.push({
+        id,
+        filename: outputName,
+        downloadUrl: "/api/clips/" + outputName
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Clips created successfully.",
+      clips
+    });
+
+  } catch (error) {
+    console.error("Clip processing:", error.message);
+
+    res.status(500).json({
+      error: "Video processing failed. Check your video and server resources."
+    });
+  }
+});
+
+// DOWNLOAD CLIPS
+
+app.get("/api/clips/:filename", requireAuth, (req, res) => {
+  const filename = req.params.filename;
+
+  if (!/^[a-f0-9-]+\.mp4$/i.test(filename)) {
+    return res.status(400).json({
+      error: "Invalid filename."
+    });
+  }
+
+  const file = path.join(CLIP_DIR, filename);
+
+  if (!fs.existsSync(file)) {
+    return res.status(404).json({
+      error: "Clip not found."
+    });
+  }
+
+  res.download(file);
+});
+
+// UPLOAD CLIP TO YOUTUBE
+
+app.post("/api/youtube/upload", requireAuth, async (req, res) => {
+  try {
+    const filename = String(req.body.filename || "");
+    const title = String(req.body.title || "").trim().slice(0, 100);
+    const description = String(
+      req.body.description || ""
+    ).trim().slice(0, 5000);
+
+    const privacyStatus = [
+      "private",
+      "unlisted",
+      "public"
+    ].includes(req.body.privacyStatus)
+      ? req.body.privacyStatus
+      : "private";
+
+    if (!/^[a-f0-9-]+\.mp4$/i.test(filename)) {
+      return res.status(400).json({
+        error: "Invalid clip filename."
+      });
+    }
+
+    if (!title) {
+      return res.status(400).json({
+        error: "Enter a video title."
+      });
+    }
+
+    const file = path.join(CLIP_DIR, filename);
+
+    if (!fs.existsSync(file)) {
+      return res.status(404).json({
+        error: "Clip not found."
+      });
+    }
+
+    const result = await getYouTube(req).videos.insert({
+      part: ["snippet", "status"],
+      requestBody: {
+        snippet: {
+          title,
+          description
+        },
+        status: {
+          privacyStatus,
+          selfDeclaredMadeForKids: false
+        }
+      },
+      media: {
+        body: fs.createReadStream(file)
+      }
+    });
+
+    res.json({
+      success: true,
+      videoId: result.data.id,
+      url: "https://www.youtube.com/watch?v=" + result.data.id,
+      privacyStatus
+    });
+
+  } catch (error) {
+    console.error("YouTube upload:", error.message);
+
+    res.status(500).json({
+      error: "YouTube upload failed. Check Google API quota and account permissions."
     });
   }
 });
@@ -276,251 +541,17 @@ app.get("/api/youtube-search", requireAuth, async (req, res) => {
 
 app.get("/api/automation", (_req, res) => {
   res.json({
-    status: "development",
-    videosPerDay: 2,
-    formats: ["Shorts", "Long-form"],
-    nicheStrategy: "Automatic research planned",
-    clipping: "Not yet implemented",
-    editing: "Not yet implemented",
-    subtitles: "Not yet implemented",
-    publishing: "Not yet implemented",
-    permissionChecks: "Required before clipping"
+    status: "assisted",
+    upload: "Available",
+    clipping: "Available",
+    formats: ["Vertical 9:16", "Landscape 16:9"],
+    publishing: "Manual approval",
+    automaticHighlightDetection: "Not implemented",
+    automaticScheduling: "Not implemented",
+    automaticCaptions: "Not implemented",
+    monetizationGuarantee: false
   });
 });
-
-// GENERATE AI VIDEO
-
-app.post(
-  "/api/generate-video",
-  requireAuth,
-  requireMagicHour,
-  async (req, res) => {
-    try {
-      const prompt = String(req.body.prompt || "").trim();
-
-      if (!prompt) {
-        return res.status(400).json({
-          error: "Enter a video prompt."
-        });
-      }
-
-      const duration = Math.min(
-        10,
-        Math.max(5, Number(req.body.duration) || 5)
-      );
-
-      const aspectRatio =
-        req.body.format === "landscape" ? "16:9" : "9:16";
-
-      const data = await magicHourRequest("/v1/text-to-video", {
-        method: "POST",
-        body: JSON.stringify({
-          end_seconds: duration,
-          aspect_ratio: aspectRatio,
-          model: "ltx-2.5",
-          resolution: "480p",
-          audio: true,
-          style: { prompt }
-        })
-      });
-
-      res.json({
-        success: true,
-        projectId: data.id,
-        creditsCharged: data.credits_charged
-      });
-
-    } catch (error) {
-      console.error("Video generation failed:", error.message);
-      res.status(error.status || 500).json({
-        error: error.message || "Could not start video generation."
-      });
-    }
-  }
-);
-
-// CHECK VIDEO STATUS
-
-app.get(
-  "/api/video-status/:id",
-  requireAuth,
-  requireMagicHour,
-  async (req, res) => {
-    try {
-      const id = encodeURIComponent(req.params.id);
-
-      const data = await magicHourRequest(
-        `/v1/video-projects/${id}`,
-        { method: "GET" }
-      );
-
-      res.json({
-        projectId: data.id,
-        status: data.status,
-        downloads: data.downloads || []
-      });
-
-    } catch (error) {
-      console.error("Video status failed:", error.message);
-      res.status(error.status || 500).json({
-        error: error.message || "Could not check video status."
-      });
-    }
-  }
-);
-
-// AVAILABLE VOICES
-
-app.get(
-  "/api/voices",
-  requireAuth,
-  requireMagicHour,
-  async (_req, res) => {
-    try {
-      const data = await magicHourRequest("/v1/voices", {
-        method: "GET"
-      });
-
-      res.json({
-        voices: data.voices || [],
-        nextCursor: data.next_cursor || null
-      });
-
-    } catch (error) {
-      console.error("Voice list failed:", error.message);
-      res.status(error.status || 500).json({
-        error: error.message || "Could not load voices."
-      });
-    }
-  }
-);
-
-// GENERATE VOICEOVER
-// Accepts both "script" and "prompt" for compatibility.
-
-app.post(
-  "/api/generate-voice",
-  requireAuth,
-  requireMagicHour,
-  async (req, res) => {
-    try {
-      const prompt = String(
-        req.body.script || req.body.prompt || ""
-      ).trim();
-
-      const voiceName = String(
-        req.body.voiceName || ""
-      ).trim();
-
-      const language = String(
-        req.body.language || "english"
-      ).toLowerCase();
-
-      const speed = Number(req.body.speed || 1);
-
-      if (!prompt) {
-        return res.status(400).json({
-          error: "Enter your narration script first."
-        });
-      }
-
-      if (prompt.length > 10000) {
-        return res.status(400).json({
-          error: "Your script must be 10,000 characters or fewer."
-        });
-      }
-
-      if (!/^cv-\d{4}$/.test(voiceName)) {
-        return res.status(400).json({
-          error: "Choose a valid preset voice."
-        });
-      }
-
-      if (
-        !Number.isFinite(speed) ||
-        speed < 0.75 ||
-        speed > 1.3
-      ) {
-        return res.status(400).json({
-          error: "Voice speed must be between 0.75 and 1.30."
-        });
-      }
-
-      const supportedLanguages = [
-        "auto", "english", "filipino", "tagalog",
-        "spanish", "french", "german", "japanese",
-        "korean", "hindi", "portuguese", "italian",
-        "chinese", "arabic", "indonesian",
-        "thai", "vietnamese"
-      ];
-
-      if (!supportedLanguages.includes(language)) {
-        return res.status(400).json({
-          error: "Choose a supported language."
-        });
-      }
-
-      const data = await magicHourRequest(
-        "/v1/ai-voice-generator",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            name: "Faceless Studio AI Voiceover",
-            style: {
-              prompt,
-              voice_name: voiceName,
-              language,
-              speed
-            }
-          })
-        }
-      );
-
-      res.json({
-        success: true,
-        projectId: data.id,
-        creditsCharged: data.credits_charged,
-        message: "Voice generation started."
-      });
-
-    } catch (error) {
-      console.error("Voice generation failed:", error.message);
-      res.status(error.status || 500).json({
-        error: error.message || "Could not generate voiceover."
-      });
-    }
-  }
-);
-
-// CHECK VOICEOVER STATUS
-
-app.get(
-  "/api/voice-status/:id",
-  requireAuth,
-  requireMagicHour,
-  async (req, res) => {
-    try {
-      const id = encodeURIComponent(req.params.id);
-
-      const data = await magicHourRequest(
-        `/v1/audio-projects/${id}`,
-        { method: "GET" }
-      );
-
-      res.json({
-        projectId: data.id,
-        status: data.status,
-        downloads: data.downloads || []
-      });
-
-    } catch (error) {
-      console.error("Voice status failed:", error.message);
-      res.status(error.status || 500).json({
-        error: error.message || "Could not check voiceover status."
-      });
-    }
-  }
-);
 
 // LOG OUT
 
@@ -532,17 +563,28 @@ app.post("/auth/logout", (req, res) => {
       });
     }
 
-    res.clearCookie("connect.sid");
+    res.clearCookie("faceless.sid");
 
     res.json({
-      success: true,
-      message: "Disconnected."
+      success: true
     });
+  });
+});
+
+// ERROR HANDLING
+
+app.use((error, _req, res, _next) => {
+  console.error("Server error:", error.message);
+
+  res.status(400).json({
+    error: error.message || "Request failed."
   });
 });
 
 // START SERVER
 
 app.listen(PORT, () => {
-  console.log(`Faceless Studio AI running on port ${PORT}`);
+  console.log(
+    "Faceless Studio AI running on port " + PORT
+  );
 });
