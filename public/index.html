@@ -1,367 +1,174 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Faceless Studio AI</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif}
-header{padding:22px;background:#121a30;border-bottom:1px solid #293451}
-h1{margin:0;color:#65e6bd;font-size:25px}
-header p{color:#aab6ce;margin-bottom:0}
-main{padding:18px;max-width:850px;margin:auto}
-.card{background:#151f37;border:1px solid #293957;border-radius:14px;padding:18px;margin-bottom:16px}
-h2{font-size:18px;margin-top:0}
-p{color:#b7c3d9;line-height:1.5}
-label{display:block;margin-top:10px;color:#d8e6ff}
-button{background:#65e6bd;color:#07131b;border:0;padding:12px 16px;border-radius:9px;font-weight:bold;margin:8px 5px 0 0;cursor:pointer}
-button.secondary{background:#293957;color:white}
-button:disabled{opacity:.6;cursor:wait}
-input,select,textarea{width:100%;padding:12px;margin:8px 0;background:#0b1428;color:white;border:1px solid #40506e;border-radius:8px}
-textarea{min-height:120px}
-.result{background:#0b1428;padding:12px;border-radius:8px;white-space:pre-wrap;margin-top:12px;color:#d8e6ff;overflow-wrap:anywhere}
-.small{font-size:12px;color:#8fa1bf}
-a{color:#65e6bd}
-.status{color:#65e6bd;font-weight:bold}
-video,audio{width:100%;max-height:500px;background:#000;border-radius:10px;margin-top:12px}
-</style>
-</head>
-<body>
-<header>
-<h1>Faceless Studio AI</h1>
-<p>Your faceless YouTube channel command center</p>
-</header>
-<main>
+<section class="card" id="voiceover">
+  <h2>🎙️ AI Voiceover Studio</h2>
+  <p>Create narration for your faceless YouTube videos.</p>
 
-<section class="card">
-<h2>📺 Channel Settings</h2>
-<label>YouTube channel</label><input id="channel" value="@norage2op">
-<label>Video format</label>
-<select id="format"><option>Both Shorts and Long Videos</option><option>Shorts only</option><option>Long videos only</option></select>
-<label>Language</label>
-<select id="language"><option>English</option><option>Filipino</option></select>
-<label>Videos per day</label>
-<select id="daily"><option>2</option><option>1</option><option>3</option></select>
-<label>Publishing mode</label>
-<select id="publishing"><option>Automatic</option><option>Review before publishing</option></select>
-<button onclick="saveSettings()">Save Settings</button>
-<p id="saved" class="small"></p>
-</section>
+  <label for="voiceScript">Your narration script</label>
+  <textarea
+    id="voiceScript"
+    rows="7"
+    placeholder="Paste your narration script here..."
+    style="width:100%; box-sizing:border-box;"
+  ></textarea>
 
-<section class="card">
-<h2>🔎 Niche Finder</h2>
-<p>Choose a niche to explore. These are starter suggestions, not live trend research.</p>
-<select id="niche">
-<option>AI technology</option><option>Gaming facts and moments</option><option>Interesting facts</option><option>Motivation and success</option><option>History mysteries</option><option>Space and science</option><option>Business stories</option>
-</select>
-<button onclick="findNiche()">Explore Niche</button>
-<div id="nicheResult" class="result">Your niche suggestions will appear here.</div>
-</section>
+  <label for="voiceName">Choose AI voice</label>
+  <select id="voiceName" style="width:100%;">
+    <option value="cv-0001">Ashley</option>
+    <option value="cv-0002">Wade</option>
+    <option value="cv-0003">Lauren</option>
+    <option value="cv-0004">Nicholas</option>
+    <option value="cv-0005">Diana</option>
+    <option value="cv-0006">Everett</option>
+    <option value="cv-0007">Madison</option>
+    <option value="cv-0008">Daniel</option>
+    <option value="cv-0009">Wren</option>
+    <option value="cv-0010">Alistair</option>
+  </select>
 
-<section class="card">
-<h2>💡 Video Idea Generator</h2>
-<label>Enter your topic</label><input id="topic" placeholder="Example: How AI will change the world">
-<button onclick="makeIdea()">Generate Video Idea</button>
-<div id="ideaResult" class="result">Your video idea will appear here.</div>
-</section>
+  <label for="voiceLanguage">Language</label>
+  <select id="voiceLanguage" style="width:100%;">
+    <option value="english">English</option>
+    <option value="filipino">Filipino</option>
+    <option value="tagalog">Tagalog</option>
+  </select>
 
-<section class="card">
-<h2>📝 Script Creator</h2>
-<label>Video topic</label><input id="scriptTopic" placeholder="Enter your video topic">
-<label>Video type</label>
-<select id="scriptType"><option>Short video</option><option>Long video</option></select>
-<button onclick="makeScript()">Create Script Draft</button>
-<div id="scriptResult" class="result">Your script draft will appear here.</div>
-<button class="secondary" onclick="copyScript()">Copy Script</button>
-</section>
+  <label for="voiceSpeed">Speaking speed</label>
+  <select id="voiceSpeed" style="width:100%;">
+    <option value="1">Normal</option>
+    <option value="0.85">Slow</option>
+    <option value="1.15">Fast</option>
+  </select>
 
-<section class="card">
-<h2>🎬 AI Video Studio</h2>
-<p>Generate a video using your configured Magic Hour API.</p>
-<label>Video topic or full video prompt</label>
-<textarea id="studioTopic" placeholder="Example: A cinematic gaming battle with dramatic action and realistic visuals."></textarea>
-<label>Video format</label>
-<select id="studioFormat"><option value="shorts">YouTube Shorts (Vertical)</option><option value="landscape">Long-form (Landscape)</option></select>
-<label>Video style</label>
-<select id="studioStyle"><option>Faceless documentary</option><option>Animated storytelling</option><option>AI technology explainer</option><option>Gaming commentary</option><option>Motivational video</option><option>Cinematic realistic</option></select>
-<label>Video duration</label>
-<select id="studioDuration"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select>
-<button id="generateButton" onclick="generateVideo()">🎬 Generate Real AI Video</button>
-<button class="secondary" onclick="checkVideoStatus()">Check Video Status</button>
-<div id="videoPlan" class="result">Your video production plan will appear here.</div>
-<div id="videoStatus" class="result">Your generated video status will appear here.</div>
-<video id="generatedVideo" controls playsinline style="display:none">Your browser does not support video playback.</video>
-<button class="secondary" onclick="copyVideoPlan()">Copy Video Plan</button>
-</section>
+  <button type="button" id="generateVoiceBtn">
+    Generate Voiceover
+  </button>
 
-<section class="card">
-<h2>🎙️ AI Voiceover Studio</h2>
-<p>Turn your scripts into AI voiceovers using Magic Hour.</p>
-<label>Enter your script</label>
-<textarea id="voiceScript" placeholder="Paste your video script here..."></textarea>
-<label>Choose AI voice</label>
-<select id="voiceName">
-<option value="cv-0001">Ashley</option><option value="cv-0002">Wade</option><option value="cv-0003">Lauren</option><option value="cv-0004">Nicholas</option><option value="cv-0005">Diana</option><option value="cv-0006">Everett</option><option value="cv-0007">Madison</option><option value="cv-0008">Daniel</option><option value="cv-0009">Wren</option><option value="cv-0010">Alistair</option><option value="cv-0014">Christopher</option><option value="cv-0017">Kelsey</option><option value="cv-0019">Tessa</option><option value="cv-0020">Emeka</option>
-</select>
-<label>Language</label>
-<select id="voiceLanguage"><option value="english">English</option><option value="filipino">Filipino</option><option value="tagalog">Tagalog</option></select>
-<label>Voice speed</label>
-<select id="voiceSpeed"><option value="1">Normal</option><option value="0.85">Slow</option><option value="1.15">Fast</option></select>
-<button id="voiceButton" onclick="generateVoice()">🎙️ Generate Voiceover</button>
-<button class="secondary" onclick="checkVoiceStatus()">Check Voice Status</button>
-<div id="voiceStatus" class="result">Your voiceover will appear here.</div>
-<audio id="generatedAudio" controls style="display:none"></audio>
-</section>
+  <button type="button" id="checkVoiceBtn">
+    Check Voice Status
+  </button>
 
-<section class="card">
-<h2>📅 Publishing Planner</h2>
-<p>Daily target: <strong id="target">2 videos</strong></p>
-<p>Publishing mode: <strong id="publishingDisplay">Automatic</strong></p>
-<p class="small">This is a local content queue only. Automatic YouTube upload and scheduling are not yet implemented.</p>
-<label>Video title</label><input id="videoTitle" placeholder="Enter finished video title">
-<button onclick="addVideo()">Add to Content Queue</button>
-<div id="queue" class="result">Your content queue is empty.</div>
-</section>
+  <p id="voiceStatus">Ready to create your voiceover.</p>
 
-<section class="card">
-<h2>📊 YouTube Channel</h2>
-<button onclick="connectYouTube()">Connect YouTube Account</button>
-<button class="secondary" onclick="loadChannel()">Refresh Channel Details</button>
-<div id="channelResult" class="result">Connect your YouTube account to view channel details.</div>
+  <audio id="voicePlayer" controls style="width:100%; display:none;"></audio>
 </section>
-
-<section class="card">
-<h2>🚀 Creator Tools</h2>
-<p><a href="https://studio.youtube.com/" target="_blank" rel="noopener">YouTube Studio</a></p>
-<p><a href="https://www.capcut.com/" target="_blank" rel="noopener">CapCut Video Editor</a></p>
-<p><a href="https://www.canva.com/" target="_blank" rel="noopener">Canva Thumbnails</a></p>
-</section>
-
-<section class="card">
-<h2>⚙️ Automation Status</h2>
-<p>Website: <strong class="status">Online</strong></p>
-<p>Magic Hour API: <strong id="magicStatus">Checking...</strong></p>
-<p>YouTube connection: <strong id="youtubeStatus">Not checked</strong></p>
-<p>Automatic niche research: <strong>Not connected</strong></p>
-<p>Automatic video editing: <strong>Not connected</strong></p>
-<p>AI voiceover: <strong>Waiting for successful test</strong></p>
-<p>Automatic YouTube publishing: <strong>Not connected</strong></p>
-<p class="small">Features are marked as connected only after they are implemented and tested.</p>
-</section>
-</main>
 
 <script>
-"use strict";
-let currentProjectId = localStorage.getItem("magicHourProjectId") || "";
-let currentVoiceProjectId = localStorage.getItem("magicHourVoiceProjectId") || "";
+(function () {
+  const scriptBox = document.getElementById("voiceScript");
+  const voiceName = document.getElementById("voiceName");
+  const language = document.getElementById("voiceLanguage");
+  const speed = document.getElementById("voiceSpeed");
+  const generateBtn = document.getElementById("generateVoiceBtn");
+  const checkBtn = document.getElementById("checkVoiceBtn");
+  const status = document.getElementById("voiceStatus");
+  const player = document.getElementById("voicePlayer");
 
-function el(id){return document.getElementById(id)}
+  let projectId = localStorage.getItem("magicHourVoiceProjectId") || "";
 
-function saveSettings(){
-["channel","format","language","daily","publishing"].forEach(id=>localStorage.setItem(id,el(id).value));
-el("saved").textContent="Settings saved on this device.";
-el("target").textContent=el("daily").value+" videos";
-el("publishingDisplay").textContent=el("publishing").value;
-}
+  function show(message) {
+    status.textContent = message;
+  }
 
-function findNiche(){
-const n=el("niche").value;
-const ideas={
-"AI technology":"AI tools, future technology, useful AI websites, and AI news explained.",
-"Gaming facts and moments":"Gaming tips, funny moments, challenges, and game facts.",
-"Interesting facts":"Amazing discoveries, unusual facts, and surprising explanations.",
-"Motivation and success":"Success stories, habits, discipline, and inspirational lessons.",
-"History mysteries":"Historical mysteries, lost places, and untold stories.",
-"Space and science":"Planets, space discoveries, science facts, and future missions.",
-"Business stories":"Famous companies, entrepreneurs, money lessons, and business stories."
-};
-el("nicheResult").textContent="Selected niche: "+n+"\n\nContent direction:\n"+ideas[n];
-}
+  async function apiRequest(url, options = {}) {
+    const response = await fetch(url, {
+      credentials: "include",
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      }
+    });
 
-function makeIdea(){
-const t=el("topic").value.trim();
-if(!t){alert("Please enter a topic.");return}
-el("ideaResult").textContent="TITLE: The Truth About "+t+"\n\nHOOK: What if everything you knew about "+t+" was about to change?\n\nVIDEO IDEA: Explain "+t+" using three interesting facts, simple examples, and a surprising conclusion.\n\nCALL TO ACTION: Follow for more interesting videos!";
-}
+    const data = await response.json().catch(() => ({}));
 
-function makeScript(){
-const t=el("scriptTopic").value.trim();
-if(!t){alert("Please enter a topic.");return}
-let s="TITLE: "+t+"\n\nHOOK:\nHave you ever wondered about "+t+"? Stay until the end because this is interesting!\n\nMAIN CONTENT:\nToday, we're exploring "+t+". First, explain the most surprising fact. Next, share an example viewers can understand. Finally, explain why this topic matters.\n\nENDING:\nWhat do you think? Share your thoughts in the comments and follow for more videos.";
-el("scriptResult").textContent=(el("scriptType").value==="Short video"?"SHORT VIDEO SCRIPT\n\n":"LONG VIDEO SCRIPT OUTLINE\n\n")+s+(el("scriptType").value==="Long video"?"\n\nExpand each main point with research, examples, and supporting visuals before recording.":"");
-}
+    if (!response.ok) {
+      throw new Error(data.error || data.message || "Server request failed.");
+    }
 
-async function copyText(text){
-try{await navigator.clipboard.writeText(text);alert("Copied!")}
-catch(e){alert("Copy is unavailable. Please select and copy the text manually.")}
-}
+    return data;
+  }
 
-function copyScript(){
-const s=el("scriptResult").textContent;
-if(!s||s.includes("Your script draft")){alert("Create a script first.");return}
-copyText(s);
-}
+  generateBtn.addEventListener("click", async function () {
+    const narration = scriptBox.value.trim();
 
-function createVideoPlan(){
-const topic=el("studioTopic").value.trim();
-if(!topic){alert("Please enter a video topic.");return}
-el("videoPlan").textContent="VIDEO PRODUCTION PLAN\n\nTOPIC: "+topic+"\nFORMAT: "+el("studioFormat").value+"\nSTYLE: "+el("studioStyle").value+"\n\nHOOK: Introduce the topic with an attention-grabbing opening.\nSCENE 1: Introduce the subject.\nSCENE 2: Explain the main point.\nSCENE 3: Show an interesting example.\nENDING: Invite viewers to subscribe.\n\nSTATUS: Plan created. Generate a video separately using the button below.";
-}
+    if (!narration) {
+      show("Please paste your narration into the text box first.");
+      scriptBox.focus();
+      return;
+    }
 
-function copyVideoPlan(){
-const t=el("videoPlan").textContent;
-if(t.includes("Your video production plan")){alert("Create a video plan first.");return}
-copyText(t);
-}
+    if (narration.length > 10000) {
+      show("Your script is too long. Maximum is 10,000 characters.");
+      return;
+    }
 
-async function apiJson(url,options={}){
-const response=await fetch(url,{credentials:"same-origin",...options});
-let data={};
-try{data=await response.json()}
-catch(e){throw new Error("The server returned an unreadable response (HTTP "+response.status+").")}
-if(!response.ok)throw new Error(data.error||data.message||"Request failed (HTTP "+response.status+").");
-return data;
-}
+    generateBtn.disabled = true;
+    player.style.display = "none";
+    show("Sending your narration. Please wait...");
 
-async function generateVideo(){
-const topic=el("studioTopic").value.trim();
-if(!topic){alert("Please enter a video topic first.");return}
-const button=el("generateButton"),out=el("videoStatus");
-button.disabled=true;
-button.textContent="Starting video generation...";
-out.textContent="Connecting to Magic Hour. Please wait...";
-try{
-const data=await apiJson("/api/generate-video",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-prompt:topic+". Visual style: "+el("studioStyle").value+". Create an engaging video with clear visuals.",
-format:el("studioFormat").value,
-duration:Number(el("studioDuration").value)
-})
-});
-if(!data.projectId)throw new Error("The server did not return a video project ID.");
-currentProjectId=data.projectId;
-localStorage.setItem("magicHourProjectId",currentProjectId);
-out.textContent="Video generation started!\nProject ID: "+currentProjectId+"\nCredits charged: "+(data.creditsCharged??"Check your Magic Hour account")+"\n\nTap Check Video Status shortly.";
-}catch(error){out.textContent="ERROR: "+error.message}
-finally{button.disabled=false;button.textContent="🎬 Generate Real AI Video"}
-}
+    try {
+      const data = await apiRequest("/api/generate-voice", {
+        method: "POST",
+        body: JSON.stringify({
+          script: narration,
+          voiceName: voiceName.value,
+          language: language.value,
+          speed: Number(speed.value)
+        })
+      });
 
-async function checkVideoStatus(){
-const out=el("videoStatus"),player=el("generatedVideo");
-if(!currentProjectId){out.textContent="No video project found. Generate a video first.";return}
-out.textContent="Checking video progress...";
-try{
-const data=await apiJson("/api/video-status/"+encodeURIComponent(currentProjectId));
-let result="PROJECT ID: "+(data.projectId||currentProjectId)+"\nSTATUS: "+(data.status||"Unknown");
-if(data.downloads&&data.downloads.length&&data.downloads[0].url){
-player.src=data.downloads[0].url;
-player.style.display="block";
-player.load();
-result+="\n\nYour video is ready! Play it below.";
-}else{result+="\n\nYour video is still processing. Check again shortly."}
-out.textContent=result;
-}catch(error){out.textContent="ERROR: "+error.message}
-}
+      projectId = data.projectId || data.id || "";
 
-async function generateVoice(){
-const script=el("voiceScript").value.trim();
-if(!script){alert("Please enter your script first.");return}
-const button=el("voiceButton"),out=el("voiceStatus"),player=el("generatedAudio");
-button.disabled=true;
-button.textContent="Generating voiceover...";
-out.textContent="Sending your script to the server. Please wait...";
-try{
-const data=await apiJson("/api/generate-voice",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-script:script,
-voiceName:el("voiceName").value,
-language:el("voiceLanguage").value,
-speed:Number(el("voiceSpeed").value)
-})
-});
-if(!data.projectId)throw new Error("No voice project ID was returned by the server.");
-currentVoiceProjectId=data.projectId;
-localStorage.setItem("magicHourVoiceProjectId",currentVoiceProjectId);
-player.pause();
-player.removeAttribute("src");
-player.style.display="none";
-out.textContent="Voiceover generation started!\nProject ID: "+currentVoiceProjectId+"\nCredits charged: "+(data.creditsCharged??"Check your Magic Hour account")+"\n\nTap Check Voice Status shortly.";
-}catch(error){out.textContent="ERROR: "+error.message}
-finally{button.disabled=false;button.textContent="🎙️ Generate Voiceover"}
-}
+      if (!projectId) {
+        throw new Error("The server did not return a voiceover project ID.");
+      }
 
-async function checkVoiceStatus(){
-const out=el("voiceStatus"),player=el("generatedAudio");
-if(!currentVoiceProjectId){out.textContent="No voiceover project found. Generate a voiceover first.";return}
-out.textContent="Checking voiceover progress...";
-try{
-const data=await apiJson("/api/voice-status/"+encodeURIComponent(currentVoiceProjectId));
-let result="PROJECT ID: "+currentVoiceProjectId+"\nSTATUS: "+(data.status||"Unknown");
-if(data.downloads&&data.downloads.length&&data.downloads[0].url){
-player.src=data.downloads[0].url;
-player.style.display="block";
-player.load();
-result+="\n\nYour AI voiceover is ready! Play it below.";
-}else{result+="\n\nYour voiceover is still processing. Check again shortly."}
-out.textContent=result;
-}catch(error){out.textContent="ERROR: "+error.message}
-}
+      localStorage.setItem("magicHourVoiceProjectId", projectId);
+      show("Voiceover generation started! Project ID: " + projectId);
+    } catch (error) {
+      show("ERROR: " + error.message);
+    } finally {
+      generateBtn.disabled = false;
+    }
+  });
 
-function addVideo(){
-const title=el("videoTitle").value.trim();
-if(!title){alert("Enter a video title.");return}
-const queue=JSON.parse(localStorage.getItem("videoQueue")||"[]");
-queue.push(title);
-localStorage.setItem("videoQueue",JSON.stringify(queue));
-showQueue();
-el("videoTitle").value="";
-}
+  checkBtn.addEventListener("click", async function () {
+    if (!projectId) {
+      show("Generate a voiceover first.");
+      return;
+    }
 
-function showQueue(){
-const queue=JSON.parse(localStorage.getItem("videoQueue")||"[]");
-el("queue").textContent=queue.length?queue.map((v,i)=>(i+1)+". "+v).join("\n"):"Your content queue is empty.";
-}
+    checkBtn.disabled = true;
+    show("Checking voiceover status...");
 
-function connectYouTube(){window.location.href="/auth/google"}
+    try {
+      const data = await apiRequest(
+        "/api/voice-status/" + encodeURIComponent(projectId)
+      );
 
-async function loadChannel(){
-const out=el("channelResult");
-out.textContent="Loading channel details...";
-try{
-const data=await apiJson("/api/channel");
-out.textContent="CHANNEL: "+(data.title||"Unknown")+"\nHANDLE: "+(data.customUrl||"")+"\nSUBSCRIBERS: "+(data.subscribers||"0")+"\nVIEWS: "+(data.views||"0")+"\nVIDEOS: "+(data.videoCount||"0");
-el("youtubeStatus").textContent="Connected";
-}catch(error){
-out.textContent="ERROR: "+error.message;
-el("youtubeStatus").textContent="Not connected";
-}
-}
+      const projectStatus = data.status || "unknown";
 
-async function checkConfiguration(){
-try{
-const data=await apiJson("/api/config");
-el("magicStatus").textContent=data.magicHourConfigured?"API key detected":"API key missing";
-}catch(error){el("magicStatus").textContent="Unable to check"}
-}
+      if (projectStatus === "complete") {
+        const audioUrl = data.downloads?.[0]?.url;
 
-function restoreSettings(){
-["channel","format","language","daily","publishing"].forEach(id=>{
-const value=localStorage.getItem(id);
-if(value!==null)el(id).value=value;
-});
-el("target").textContent=el("daily").value+" videos";
-el("publishingDisplay").textContent=el("publishing").value;
-}
-
-restoreSettings();
-showQueue();
-checkConfiguration();
+        if (audioUrl) {
+          player.src = audioUrl;
+          player.style.display = "block";
+          player.load();
+          show("Voiceover complete! Press play to listen.");
+        } else {
+          show("Voiceover complete, but no audio download was returned.");
+        }
+      } else if (projectStatus === "error") {
+        show("Voiceover generation failed. Please try again.");
+      } else {
+        show("Voiceover status: " + projectStatus + ". Check again shortly.");
+      }
+    } catch (error) {
+      show("ERROR: " + error.message);
+    } finally {
+      checkBtn.disabled = false;
+    }
+  });
+})();
 </script>
-</body>
-</html>
